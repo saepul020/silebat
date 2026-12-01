@@ -4,13 +4,16 @@
 {% block title %}Data Pegawai — {{ pegawai.get_full_name|default:pegawai.username }}{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/pengguna.css' %}?v=20261126-drh-v5">
-<link rel="stylesheet" href="{% static 'css/pegawai.css' %}?v=20261201-4">
+<link rel="stylesheet" href="{% static 'css/pegawai.css' %}?v=20261201-8">
 {% endblock %}
 
 {% block content %}
 <div class="page-header drh-header">
     <div><h1>Data Pegawai</h1><p>{{ pegawai.get_full_name|default:pegawai.username }}</p></div>
-    <button type="button" class="btn btn-primary" data-drh-open aria-haspopup="dialog" aria-controls="drh-modal"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>&nbsp;Download DRH</button>
+    <div class="detail-header-actions">
+        <a href="{% url 'pengguna:pegawai_cari' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="btn btn-secondary">Kembali</a>
+        <button type="button" class="btn btn-primary" data-drh-open aria-haspopup="dialog" aria-controls="drh-modal"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>&nbsp;Download DRH</button>
+    </div>
 </div>
 <div class="detail-card-stack">
     <article class="card pegawai-drh" aria-labelledby="pegawai-title">
@@ -23,7 +26,7 @@
                     <thead><tr><th scope="col">Keterangan</th><th scope="col">Data Pribadi</th><th scope="col">Foto Profil</th></tr></thead>
                     <tbody>{% for label, value in personal %}<tr>
                         <th scope="row">{{ label }}</th><td>{{ value|default:'-'|linebreaksbr }}</td>
-                        {% if forloop.first %}<td rowspan="{{ personal|length }}" class="pegawai-drh__photo">{% if profile.foto_profil %}<img src="{{ profile.foto_profil.url }}" alt="Foto profil {{ pegawai.get_full_name|default:pegawai.username }}">{% else %}Foto Profil belum tersedia{% endif %}</td>{% endif %}
+                        {% if forloop.first %}<td rowspan="{{ personal|length }}" class="pegawai-drh__photo"><div class="pegawai-drh__portrait">{% if profile.foto_profil %}<img src="{{ profile.foto_profil.url }}" alt="Foto profil {{ pegawai.get_full_name|default:pegawai.username }}">{% else %}Belum ada Foto{% endif %}</div></td>{% endif %}
                     </tr>{% endfor %}</tbody>
                 </table>
             </div>
@@ -68,7 +71,6 @@
             </div>
         </section>
     </article>
-    <div><a href="{% url 'pengguna:pegawai_cari' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="btn btn-secondary">Kembali ke Pencarian</a></div>
 </div>
 {% url 'pengguna:pegawai_drh' pegawai.pk as drh_url %}
 {% include 'pengguna/drh_modal.html' %}

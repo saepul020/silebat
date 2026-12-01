@@ -99,7 +99,7 @@ class PegawaiTests(TestCase):
         self.assertContains(response, 'Ciamis, 20 April 2000')
         self.assertContains(response, 'Download DRH')
         self.assertContains(response, f'action="{self.download}"')
-        self.assertContains(response, 'Foto Profil belum tersedia')
+        self.assertContains(response, 'Belum ada Foto')
         self.assertNotContains(response, 'Hormat saya,')
         self.assertNotContains(response, 'Tanda Tangan')
         self.assertEqual(response.context['drh_form']['bagian'].value(), [])
@@ -130,7 +130,7 @@ class PegawaiTests(TestCase):
         response = self.client.get(self.detail)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Nadia Rahma')
-        self.assertContains(response, 'Foto Profil belum tersedia')
+        self.assertContains(response, 'Belum ada Foto')
 
     def test_download_uses_selected_employee_and_existing_drh_options(self):
         Pendidikan.objects.create(user=self.user, tingkat='Sarjana (S1)', lokasi='Dalam Negeri',

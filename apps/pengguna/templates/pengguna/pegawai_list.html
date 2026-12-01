@@ -3,7 +3,8 @@
 
 {% block title %}Cari Data Pegawai{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/pegawai.css' %}?v=20261201-4">
+<script src="{% static 'js/sdm_reset.js' %}?v=20261125-reset-v1"></script>
+<link rel="stylesheet" href="{% static 'css/pegawai.css' %}?v=20261201-8">
 {% endblock %}
 
 {% block content %}
@@ -37,31 +38,31 @@
                 </colgroup>
                 <thead>
                     <tr>
-                        <th scope="col">No</th>
-                        <th scope="col">Foto</th>
+                        <th scope="col" class="pegawai-search__nowrap">No</th>
+                        <th scope="col" class="pegawai-search__nowrap">Foto</th>
                         <th scope="col">Nama</th>
-                        <th scope="col">NIP / NIK</th>
+                        <th scope="col" class="pegawai-search__nowrap">NIP / NIK</th>
                         <th scope="col">Jabatan</th>
                         <th scope="col">Divisi Tim Kegiatan</th>
-                        <th scope="col" class="cell-action">Aksi</th>
+                        <th scope="col" class="cell-action pegawai-search__nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for user in items %}
                     <tr>
-                        <td>{{ start_index|add:forloop.counter0 }}</td>
-                        <td>
+                        <td class="pegawai-search__nowrap">{{ start_index|add:forloop.counter0 }}</td>
+                        <td class="pegawai-search__nowrap">
                             {% if user.profile.foto_profil %}
                             <img class="pegawai-search__photo" src="{{ user.profile.foto_profil.url }}" alt="Foto profil {{ user.get_full_name|default:user.username }}" width="60" height="80" loading="lazy">
                             {% else %}
-                            <span class="pegawai-search__photo pegawai-search__photo--empty" role="img" aria-label="Foto profil belum tersedia">{{ user.get_full_name|default:user.username|slice:':1'|upper }}</span>
+                            <span class="pegawai-search__photo pegawai-search__photo--empty">Belum ada Foto</span>
                             {% endif %}
                         </td>
                         <td>{{ user.get_full_name|default:user.username }}</td>
-                        <td>{{ user.nip|default:'-' }}</td>
+                        <td class="pegawai-search__nowrap">{{ user.nip|default:'-' }}</td>
                         <td>{{ user.profile.jabatan|default:'-' }}</td>
                         <td>{{ user.profile.nama_tim|default:'-' }}</td>
-                        <td class="cell-action">
+                        <td class="cell-action pegawai-search__nowrap">
                             <a class="btn btn-secondary btn-sm" href="{% url 'pengguna:pegawai_detail' user.pk %}?q={{ search_query|urlencode }}" title="Lihat Detail" aria-label="Lihat detail {{ user.get_full_name|default:user.username }}"><i class="bi bi-eye-fill" aria-hidden="true"></i></a>
                         </td>
                     </tr>
