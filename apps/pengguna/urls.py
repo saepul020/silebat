@@ -1,5 +1,5 @@
 from django.urls import path
-from . import drh_views, excel_views, karir_views, logbook_views, pendidikan_views, portofolio_views, views
+from . import drh_views, excel_views, karir_views, logbook_views, pegawai_views, pendidikan_views, portofolio_views, views
 
 app_name = 'pengguna'
 
@@ -17,6 +17,9 @@ urlpatterns = [
     path('sdm/', views.dashboard_sdm, name='dashboard_sdm'),
     path('data/', views.data_pengguna, name='data'),
     path('data/drh/', drh_views.download, name='drh_download'),
+    path('pegawai/', pegawai_views.cari, name='pegawai_cari'),
+    path('pegawai/<int:pk>/', pegawai_views.detail, name='pegawai_detail'),
+    path('pegawai/<int:pk>/drh/', pegawai_views.download, name='pegawai_drh'),
     path('portofolio/', portofolio_views.daftar, name='portofolio_daftar'),
     path('portofolio/tambah/', portofolio_views.form, name='portofolio_tambah'),
     path('portofolio/<int:pk>/edit/', portofolio_views.form, name='portofolio_edit'),

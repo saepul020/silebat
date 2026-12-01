@@ -31,11 +31,13 @@
                     {% if can_view_all %}<td class="cell-wrap" data-sort-value="{{ item.user.get_full_name|default:item.user.username }}"><div class="user-table__owner">{{ item.user.get_full_name|default:item.user.username }}</div></td>{% endif %}
                     <td class="user-table__compact user-table__nowrap">{{ item.tanggal|date:'d M Y' }}</td><td class="cell-wrap" data-sort-value="{{ item.uraian }}"><div class="user-table__description">{{ item.uraian }}</div></td>
                     <td class="user-table__compact user-table__media user-table__nowrap">
-                        {% if item.preview_url %}
-                        <button type="button" class="inventory-photo__trigger" data-inventory-photo-open data-photo-src="{{ item.preview_url }}" data-photo-alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" data-photo-caption="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-label="Preview dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-haspopup="dialog" aria-controls="logbook-photo-modal" title="Preview dokumentasi">
-                            <img class="inventory-photo__thumb" src="{{ item.preview_url }}" alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" loading="lazy">
+                        {% for photo in item.photo_list %}
+                        {% if photo.preview %}
+                        <button type="button" class="inventory-photo__trigger" data-inventory-photo-open data-photo-src="{{ photo.preview }}" data-photo-alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" data-photo-caption="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-label="Preview dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-haspopup="dialog" aria-controls="logbook-photo-modal" title="Preview dokumentasi">
+                            <img class="inventory-photo__thumb" src="{{ photo.preview }}" alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" loading="lazy">
                         </button>
-                        {% elif item.dokumen %}<a href="{% url 'pengguna:logbook_dokumen' item.pk %}" class="btn btn-secondary btn-sm" title="Download dokumentasi" aria-label="Download dokumentasi"><i class="bi bi-download" aria-hidden="true"></i></a>{% else %}-{% endif %}
+                        {% else %}<a href="{{ photo.download }}" class="btn btn-secondary btn-sm" title="Download dokumentasi" aria-label="Download dokumentasi"><i class="bi bi-download" aria-hidden="true"></i></a>{% endif %}
+                        {% empty %}-{% endfor %}
                     </td>
                     <td class="user-table__nowrap" data-sort-value="{% for row in item.peserta.all %}{{ row.user.get_full_name|default:row.user.username }}{% if not forloop.last %}; {% endif %}{% endfor %}"><ul>{% for row in item.peserta.all %}<li>{{ row.user.get_full_name|default:row.user.username }}</li>{% endfor %}</ul></td>
                     <td class="cell-action user-table__nowrap"><div class="table-action-group">

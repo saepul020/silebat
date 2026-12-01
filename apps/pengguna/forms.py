@@ -1444,17 +1444,30 @@ class BasePesertaSet(BaseKegiatanSet):
 PesertaFormSet = forms.formset_factory(PesertaForm, formset=BasePesertaSet, extra=0, can_delete=True)
 
 
+class LogbookImageInput(forms.FileInput):
+    allow_multiple_selected = True
+
+    def use_required_attribute(self, initial):
+        return False
+
+
 class LogbookImageField(forms.FileField):
+    widget = LogbookImageInput
+
     def clean(self, data, initial=None):
-        file = super().clean(data, initial)
-        if data:
+        files = data if isinstance(data, (list, tuple)) else [data] if data else []
+        if len(files) > 3:
+            raise forms.ValidationError('Dokumentasi Kegiatan maksimal 3 foto.')
+        for file in files:
+            super().clean(file)
             with read_image(file):
                 pass
-        return file
+        return files
 
 
 class LogbookForm(forms.ModelForm):
-    dokumen = LogbookImageField(label='Dokumentasi Kegiatan', widget=forms.FileInput())
+    dokumen = LogbookImageField(label='Dokumentasi Kegiatan', required=False)
+    hapus_foto = forms.MultipleChoiceField(label='Hapus foto', required=False)
     tanggal = FlexibleDateField(
         label='Tanggal Pelaksanaan',
         widget=DateInput(attrs={'class': 'date-input', 'data-user-date-picker': 'true'}),
@@ -1462,7 +1475,7 @@ class LogbookForm(forms.ModelForm):
 
     class Meta:
         model = Logbook
-        fields = ['lingkup', 'tanggal', 'uraian', 'dokumen']
+        fields = ['lingkup', 'tanggal', 'uraian']
         labels = {'uraian': 'Uraian Kegiatan'}
         widgets = {
             'uraian': forms.Textarea(attrs={'rows': 5, 'placeholder': 'Masukkan uraian kegiatan'}),
@@ -1475,18 +1488,44 @@ class LogbookForm(forms.ModelForm):
         self.fields['lingkup'].choices = [('', 'Pilih lingkup kegiatan')] + Logbook.LINGKUP_CHOICES
         self.lock_fields = self['lingkup'].value() not in dict(Logbook.LINGKUP_CHOICES)
         _require_fields(self, (), ('dokumen',))
+        self.fields['hapus_foto'].required = False
         field = self.fields['dokumen']
+        self.existing_photos = self.instance.photos
+        self.deleted_photos = set(self['hapus_foto'].value() or []) if self.is_bound else set()
+        self.fields['hapus_foto'].choices = [(name, name) for name, file in self.existing_photos]
         extensions = 'jpg,jpeg,png,heic,heif'
         field.widget.attrs.update({
-            'accept': '.jpg,.jpeg,.png,.heic,.heif,image/heic,image/heif',
-            'class': 'input-file--proxy', 'data-inline-file-input': 'true',
-            'data-inline-file-skip-required': 'true',
-            'data-inline-file-placeholder': 'Pilih gambar dokumentasi',
-            'data-has-file': str(bool(self.instance.dokumen)).lower(),
+            'accept': '.jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif',
+            'class': 'landing-gallery-input', 'data-gallery-input': 'true',
         })
         apply_upload_widget_validation_attrs(field, allowed_extensions=extensions,
             invalid_extension_message=IMAGE_ERROR,
             max_size_message=build_max_upload_size_message(field.label))
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.errors:
+            return cleaned
+        remaining = [file for name, file in self.existing_photos if name not in cleaned.get('hapus_foto', [])]
+        count = len(remaining) + len(cleaned.get('dokumen', []))
+        # Excel imports deliberately disable the upload requirement.
+        if not count and self.fields['dokumen'].required:
+            self.add_error('dokumen', 'Dokumentasi Kegiatan wajib diunggah.')
+        elif count > 3:
+            self.add_error('dokumen', 'Dokumentasi Kegiatan maksimal 3 foto termasuk foto tersimpan.')
+        return cleaned
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        removed = self.cleaned_data.get('hapus_foto', [])
+        kept = [file for name, file in self.existing_photos if name not in removed]
+        photos = kept + self.cleaned_data.get('dokumen', [])
+        for index, name in enumerate(Logbook.FOTO_FIELDS):
+            setattr(obj, name, photos[index] if index < len(photos) else '')
+        if commit:
+            obj.save()
+            self.save_m2m()
+        return obj
 
 
 class LogbookNamaForm(PesertaNamaForm):

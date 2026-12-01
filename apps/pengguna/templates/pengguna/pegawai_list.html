@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cari Data Pegawai{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pegawai.css' %}?v=20261201-4">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Cari Data Pegawai</h1>
+    <p>Temukan data pegawai berdasarkan nama atau NIP / NIK.</p>
+</div>
+<div class="detail-card-stack">
+    <section class="table-wrapper table-panel pegawai-search" aria-label="Pencarian pegawai">
+        <form method="get" class="pegawai-search__form" role="search" action="{% url 'pengguna:pegawai_cari' %}">
+            <div class="pegawai-search__field">
+                <label for="pegawai-query">Pencarian Data Pegawai</label>
+                <input id="pegawai-query" type="search" name="q" value="{{ search_query }}" maxlength="{{ search_max_length }}" placeholder="Masukkan nama atau NIP / NIK" autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i>&nbsp;Cari</button>
+            {% if has_search %}<a href="{% url 'pengguna:pegawai_cari' %}" class="btn btn-secondary">Reset</a>{% endif %}
+        </form>
+    </section>
+    <section class="table-wrapper table-panel" aria-labelledby="pegawai-results">
+        <div class="table-toolbar">
+            <h2 id="pegawai-results" class="table-title">Hasil Pencarian</h2>
+            {% if has_search %}<p class="pegawai-search__info">{{ total_count }} hasil untuk "{{ search_query }}"</p>{% endif %}
+        </div>
+        <div class="table-scroll" tabindex="0" aria-label="Hasil pencarian pegawai">
+            <table class="table-data pegawai-search__table">
+                <colgroup>
+                    <col class="pegawai-search__col--number">
+                    <col class="pegawai-search__col--photo">
+                    <col><col><col><col>
+                    <col class="pegawai-search__col--action">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th scope="col">No</th>
+                        <th scope="col">Foto</th>
+                        <th scope="col">Nama</th>
+                        <th scope="col">NIP / NIK</th>
+                        <th scope="col">Jabatan</th>
+                        <th scope="col">Divisi Tim Kegiatan</th>
+                        <th scope="col" class="cell-action">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in items %}
+                    <tr>
+                        <td>{{ start_index|add:forloop.counter0 }}</td>
+                        <td>
+                            {% if user.profile.foto_profil %}
+                            <img class="pegawai-search__photo" src="{{ user.profile.foto_profil.url }}" alt="Foto profil {{ user.get_full_name|default:user.username }}" width="60" height="80" loading="lazy">
+                            {% else %}
+                            <span class="pegawai-search__photo pegawai-search__photo--empty" role="img" aria-label="Foto profil belum tersedia">{{ user.get_full_name|default:user.username|slice:':1'|upper }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.get_full_name|default:user.username }}</td>
+                        <td>{{ user.nip|default:'-' }}</td>
+                        <td>{{ user.profile.jabatan|default:'-' }}</td>
+                        <td>{{ user.profile.nama_tim|default:'-' }}</td>
+                        <td class="cell-action">
+                            <a class="btn btn-secondary btn-sm" href="{% url 'pengguna:pegawai_detail' user.pk %}?q={{ search_query|urlencode }}" title="Lihat Detail" aria-label="Lihat detail {{ user.get_full_name|default:user.username }}"><i class="bi bi-eye-fill" aria-hidden="true"></i></a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7">{% if has_search %}Data pegawai tidak ditemukan.{% else %}Masukkan nama atau NIP / NIK untuk mulai mencari pegawai.{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'components/pagination.html' %}
+    </section>
+</div>
+{% endblock %}

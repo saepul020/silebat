@@ -60,7 +60,10 @@ def export(request, kind):
         row.extend(_excel_value(getattr(obj, name)) for name in config['fields'])
         if config.get('participants'):
             row.append('; '.join(item.user.username for item in obj.peserta.all()))
-        row.extend(_excel_value(str(getattr(obj, name) or '')) for name in extra)
+        row.extend(_excel_value(
+            '; '.join(file.name for _, file in obj.photos) if kind == 'logbook' and name == 'dokumen'
+            else str(getattr(obj, name) or ''),
+        ) for name in extra)
         if config.get('certificate'):
             row.append('; '.join(
                 f'{item.user.username}: {item.file_sertifikat.name}'

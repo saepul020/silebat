@@ -334,7 +334,8 @@ class DrhTests(TestCase):
                        {'tanggal': ''}, {'tanggal': '31 Feb 2026'}, {'tanggal': 'invalid'}):
             with self.subTest(params=params):
                 self.assertEqual(self.client.get(self.url, params).status_code, 400)
-        with patch('apps.pengguna.forms.timezone.localdate', return_value=date(2026, 11, 26)):
+        with patch('apps.pengguna.forms.timezone.localdate', return_value=date(2026, 11, 26)), \
+                patch.object(DrhForm.base_fields['tanggal'], 'initial', date(2026, 11, 26)):
             response = self.client.get(reverse('pengguna:data'))
         self.assertContains(response, 'value="Bandung"')
         self.assertContains(response, 'value="26 Nov 2026"')

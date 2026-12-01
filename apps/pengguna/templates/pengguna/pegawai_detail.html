@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Data Pegawai — {{ pegawai.get_full_name|default:pegawai.username }}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pengguna.css' %}?v=20261126-drh-v5">
+<link rel="stylesheet" href="{% static 'css/pegawai.css' %}?v=20261201-4">
+{% endblock %}
+
+{% block content %}
+<div class="page-header drh-header">
+    <div><h1>Data Pegawai</h1><p>{{ pegawai.get_full_name|default:pegawai.username }}</p></div>
+    <button type="button" class="btn btn-primary" data-drh-open aria-haspopup="dialog" aria-controls="drh-modal"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>&nbsp;Download DRH</button>
+</div>
+<div class="detail-card-stack">
+    <article class="card pegawai-drh" aria-labelledby="pegawai-title">
+        <h2 id="pegawai-title" class="pegawai-drh__title">DAFTAR RIWAYAT HIDUP</h2>
+        <section aria-labelledby="pribadi-title">
+            <h3 id="pribadi-title" class="pegawai-drh__section">A. Data Pribadi</h3>
+            <div class="table-scroll" tabindex="0" aria-label="Data pribadi pegawai">
+                <table class="pegawai-drh__table pegawai-drh__table--personal">
+                    <colgroup><col class="pegawai-drh__label"><col><col class="pegawai-drh__photo-col"></colgroup>
+                    <thead><tr><th scope="col">Keterangan</th><th scope="col">Data Pribadi</th><th scope="col">Foto Profil</th></tr></thead>
+                    <tbody>{% for label, value in personal %}<tr>
+                        <th scope="row">{{ label }}</th><td>{{ value|default:'-'|linebreaksbr }}</td>
+                        {% if forloop.first %}<td rowspan="{{ personal|length }}" class="pegawai-drh__photo">{% if profile.foto_profil %}<img src="{{ profile.foto_profil.url }}" alt="Foto profil {{ pegawai.get_full_name|default:pegawai.username }}">{% else %}Foto Profil belum tersedia{% endif %}</td>{% endif %}
+                    </tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </section>
+        <section aria-labelledby="pendidikan-title">
+            <h3 id="pendidikan-title" class="pegawai-drh__section">B. Data Pendidikan</h3>
+            <div class="table-scroll" tabindex="0" aria-label="Pendidikan pegawai">
+                <table class="pegawai-drh__table">
+                    <thead><tr><th scope="col">Tingkat Pendidikan</th><th scope="col">Lokasi Pendidikan</th><th scope="col">Nama Lembaga Pendidikan</th><th scope="col">Jurusan</th><th scope="col">Tahun Lulus</th></tr></thead>
+                    <tbody>{% for row in data.pendidikan %}<tr><td>{{ row.tingkat }}</td><td>{{ row.lokasi }}</td><td>{{ row.lembaga }}</td><td>{{ row.jurusan|default:'-' }}</td><td class="pegawai-drh__center">{{ row.tanggal_lulus|date:'Y' }}</td></tr>{% empty %}<tr><td colspan="5" class="pegawai-drh__empty">Belum ada data pendidikan.</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </section>
+        <section aria-labelledby="karir-title">
+            <h3 id="karir-title" class="pegawai-drh__section">C. Riwayat Karir</h3>
+            <div class="table-scroll" tabindex="0" aria-label="Riwayat karir pegawai">
+                <table class="pegawai-drh__table">
+                    <thead><tr><th scope="col">Nama Perusahaan / Instansi</th><th scope="col">Jabatan / Posisi</th><th scope="col">Status</th><th scope="col">Periode Bekerja</th><th scope="col">Uraian Pekerjaan</th></tr></thead>
+                    <tbody>{% for row in data.karir %}<tr><td>{{ row.perusahaan }}</td><td>{{ row.jabatan }}</td><td>{{ row.get_status_display }}</td><td class="pegawai-drh__center">{{ row.tanggal_mulai|date:'Y' }} - {% if row.masih_bekerja %}Sekarang{% else %}{{ row.tanggal_selesai|date:'Y'|default:'-' }}{% endif %}</td><td><ul class="pegawai-drh__points">{% for point in row.uraian_poin %}<li>{{ point }}</li>{% empty %}<li>-</li>{% endfor %}</ul></td></tr>{% empty %}<tr><td colspan="5" class="pegawai-drh__empty">Belum ada riwayat karir.</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </section>
+        <section aria-labelledby="pelatihan-title">
+            <h3 id="pelatihan-title" class="pegawai-drh__section">D. Data Pelatihan / Diklat / Workshop / Seminar</h3>
+            {% for category, rows in training_groups %}
+            <h4 class="pegawai-drh__category">{{ category }}</h4>
+            <div class="table-scroll" tabindex="0" aria-label="Kegiatan {{ category }} pegawai">
+                <table class="pegawai-drh__table">
+                    <thead><tr><th scope="col">Nama Kegiatan</th><th scope="col">Waktu Pelaksanaan</th><th scope="col">Lokasi Kegiatan</th></tr></thead>
+                    <tbody>{% for row in rows %}<tr><td>{{ row.nama_pelatihan }}</td><td class="pegawai-drh__center">{{ row.tanggal_mulai|date:'d M Y' }} - {{ row.tanggal_selesai|date:'d M Y' }}</td><td>{{ row.lokasi_pelatihan|default:'-' }}</td></tr>{% empty %}<tr><td colspan="3" class="pegawai-drh__empty">Belum ada data {{ category|lower }}.</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </section>
+        <section aria-labelledby="portofolio-title">
+            <h3 id="portofolio-title" class="pegawai-drh__section">E. Portofolio Proyek &amp; Kegiatan</h3>
+            <div class="table-scroll" tabindex="0" aria-label="Portofolio pegawai">
+                <table class="pegawai-drh__table">
+                    <thead><tr><th scope="col">Nama Proyek</th><th scope="col">Lokasi Proyek (Instansi / Daerah)</th><th scope="col">Uraian Tugas</th><th scope="col">Tahun Kegiatan</th></tr></thead>
+                    <tbody>{% for row in data.portofolio %}<tr><td>{{ row.nama }}</td><td>{{ row.lokasi|default:'-' }}</td><td><ul class="pegawai-drh__points">{% for point in row.uraian %}<li>{{ point }}</li>{% empty %}<li>-</li>{% endfor %}</ul></td><td class="pegawai-drh__center">{{ row.tahun }}</td></tr>{% empty %}<tr><td colspan="4" class="pegawai-drh__empty">Belum ada portofolio proyek &amp; kegiatan.</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </section>
+    </article>
+    <div><a href="{% url 'pengguna:pegawai_cari' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="btn btn-secondary">Kembali ke Pencarian</a></div>
+</div>
+{% url 'pengguna:pegawai_drh' pegawai.pk as drh_url %}
+{% include 'pengguna/drh_modal.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/drh.js' %}?v=20261126-drh-v4" defer></script>
+{% endblock %}

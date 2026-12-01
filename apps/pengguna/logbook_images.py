@@ -2,6 +2,7 @@ from io import BytesIO
 from pathlib import Path
 
 from django import forms
+from django.urls import reverse
 from PIL import Image, ImageOps
 from pillow_heif import open_heif
 
@@ -9,6 +10,23 @@ from apps.core.upload_validation import build_max_upload_size_message, validate_
 
 IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png', 'heic', 'heif'}
 IMAGE_ERROR = 'Dokumentasi Kegiatan harus berupa gambar JPG, JPEG, PNG, HEIC, atau HEIF yang valid.'
+
+
+def logbook_file(obj, name='dokumen'):
+    return getattr(obj, name) if name in obj.FOTO_FIELDS else None
+
+
+def logbook_photos(obj, route='pengguna:logbook_preview'):
+    photos = []
+    for name, file in obj.photos:
+        suffix = '' if name == 'dokumen' else '?foto=' + name
+        photos.append({
+            'key': name, 'name': Path(file.name).name,
+            'preview': reverse(route, args=[obj.pk]) + suffix
+            if Path(file.name).suffix.lower().lstrip('.') in IMAGE_EXTENSIONS else '',
+            'download': reverse('pengguna:logbook_dokumen', args=[obj.pk]) + suffix,
+        })
+    return photos
 
 
 def read_image(file):

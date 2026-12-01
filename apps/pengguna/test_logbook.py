@@ -237,7 +237,7 @@ class LogbookTests(TestCase):
         obj = self.create(dokumen=upload())
         old = obj.dokumen
         url = reverse('pengguna:logbook_edit', args=[obj.pk])
-        data = self.payload(dokumen=upload('baru.jpg'), **{'peserta-INITIAL_FORMS': '2'})
+        data = self.payload(dokumen=upload('baru.jpg'), hapus_foto=['dokumen'], **{'peserta-INITIAL_FORMS': '2'})
         with self.captureOnCommitCallbacks(execute=True):
             self.assertEqual(self.client.post(url, data).status_code, 302)
         obj.refresh_from_db()
@@ -278,7 +278,7 @@ class LogbookTests(TestCase):
 
     def test_all_fields_required_and_empty_extra_participant_rejected(self):
         response = self.client.get(reverse('pengguna:logbook_tambah'))
-        self.assertTrue(all(field.required for field in response.context['form'].fields.values()))
+        self.assertTrue(all(field.required for name, field in response.context['form'].fields.items() if name != 'hapus_foto'))
         for changes, field in (({'dokumen': ''}, 'dokumen'), ({'tanggal': ''}, 'tanggal'), ({'uraian': ''}, 'uraian')):
             response = self.client.post(reverse('pengguna:logbook_tambah'), self.payload(**changes))
             self.assertIn(field, response.context['form'].errors)
@@ -355,3 +355,105 @@ class LogbookTests(TestCase):
         listing = self.client.get(reverse('pengguna:logbook_daftar'))
         self.assertContains(listing, reverse('pengguna:logbook_dokumen', args=[obj.pk]))
         self.assertNotContains(listing, 'data-inventory-photo-open')
+
+    def test_three_photos_save_and_each_preview_is_access_controlled(self):
+        obj = self.create(dokumen=[upload('satu.jpg'), upload('dua.png'), upload('tiga.heic')], lingkup='Satuan Kerja')
+        self.assertEqual(len(obj.photos), 3)
+        self.assertEqual(obj.lingkup, 'Satuan Kerja')
+        listing = self.client.get(reverse('pengguna:logbook_daftar'))
+        self.assertContains(listing, 'data-inventory-photo-open', count=3)
+        for actor in (self.actor, self.other, self.admin, self.outsider):
+            self.client.force_login(actor)
+            for name in Logbook.FOTO_FIELDS:
+                for route in ('logbook_preview', 'logbook_dokumen'):
+                    with self.subTest(actor=actor.username, name=name, route=route):
+                        response = self.client.get(reverse('pengguna:' + route, args=[obj.pk]), {'foto': name})
+                        self.assertEqual(response.status_code, 404 if actor == self.outsider else 200)
+                        response.close()
+        self.client.force_login(self.actor)
+        self.assertEqual(self.client.get(reverse('pengguna:logbook_preview', args=[obj.pk]), {'foto': 'user'}).status_code, 404)
+
+    def test_more_than_three_or_one_invalid_photo_never_saves_files(self):
+        for files in ([upload(str(i) + '.png') for i in range(4)],
+                      [upload(), upload('rusak.jpg', b'invalid')]):
+            response = self.client.post(reverse('pengguna:logbook_tambah'), self.payload(dokumen=files))
+            self.assertIn('dokumen', response.context['form'].errors)
+            self.assertFalse(Logbook.objects.exists())
+            self.assertFalse(any(Path(self.media).rglob('*.*')))
+
+    def test_edit_appends_photos_and_rejects_total_over_limit(self):
+        obj = self.create()
+        first = obj.dokumen.name
+        url = reverse('pengguna:logbook_edit', args=[obj.pk])
+        response = self.client.post(url, self.payload(dokumen=[upload('dua.png'), upload('tiga.png')],
+                                   **{'peserta-INITIAL_FORMS': '2'}))
+        self.assertEqual(response.status_code, 302)
+        obj.refresh_from_db()
+        self.assertEqual(obj.dokumen.name, first)
+        self.assertEqual(len(obj.photos), 3)
+        names = [file.name for _, file in obj.photos]
+        response = self.client.post(url, self.payload(dokumen=upload('empat.png'),
+                                   **{'peserta-INITIAL_FORMS': '2'}))
+        self.assertIn('dokumen', response.context['form'].errors)
+        obj.refresh_from_db()
+        self.assertEqual([file.name for _, file in obj.photos], names)
+        self.assertFalse(any(Path(self.media).rglob('*empat*')))
+
+    def test_delete_primary_preserves_moved_photos_and_cleans_only_removed_file(self):
+        obj = self.create(dokumen=[upload('satu.jpg'), upload('dua.png'), upload('tiga.png')])
+        original = obj.dokumen
+        keep = [obj.foto_2.name, obj.foto_3.name]
+        data = self.payload(hapus_foto=['dokumen'], **{'peserta-INITIAL_FORMS': '2'})
+        data.pop('dokumen')
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse('pengguna:logbook_edit', args=[obj.pk]), data)
+        self.assertEqual(response.status_code, 302)
+        obj.refresh_from_db()
+        self.assertEqual([file.name for _, file in obj.photos], keep)
+        self.assertFalse(original.storage.exists(original.name))
+        self.assertTrue(all(original.storage.exists(name) for name in keep))
+        self.client.force_login(self.admin)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('pengguna:logbook_hapus', args=[obj.pk]))
+        self.assertTrue(all(not original.storage.exists(name) for name in keep))
+
+    def test_cannot_delete_all_photos_or_forge_removal_slot(self):
+        obj = self.create()
+        old = obj.dokumen.name
+        url = reverse('pengguna:logbook_edit', args=[obj.pk])
+        for deleted in (['dokumen'], ['foto_3'], ['user']):
+            data = self.payload(hapus_foto=deleted, **{'peserta-INITIAL_FORMS': '2'})
+            data.pop('dokumen')
+            response = self.client.post(url, data)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.context['form'].errors)
+            obj.refresh_from_db()
+            self.assertEqual(obj.dokumen.name, old)
+
+    def test_camera_input_uses_native_capture_and_gallery_shares_existing_component(self):
+        response = self.client.get(reverse('pengguna:logbook_tambah'))
+        self.assertContains(response, 'capture="environment"')
+        self.assertContains(response, 'data-gallery-max="3"')
+        self.assertContains(response, 'js/gallery.js')
+        self.assertContains(response, 'value="Satuan Kerja"')
+        self.assertContains(response, 'Ambil Foto')
+        self.assertContains(response, 'data-file-source-mobile="id_dokumen"')
+        self.assertContains(response, 'data-file-source-select="upload"')
+        self.assertContains(response, 'data-file-source-select="camera"')
+        self.assertNotContains(response, 'data-gallery-capture')
+        self.assertContains(response, 'JPG, JPEG, PNG, HEIC/HEIF. Per-file 7 MB')
+
+    def test_multiple_photos_export_and_dashboard_keep_all_references(self):
+        obj = self.create(dokumen=[upload('satu.jpg'), upload('dua.png'), upload('tiga.png')], tanggal=timezone.localdate().isoformat())
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('pengguna:dashboard_sdm'))
+        self.assertContains(response, 'data-inventory-photo-open', count=3)
+        response = self.client.get(reverse('pengguna:logbook_export'))
+        from openpyxl import load_workbook
+        with BytesIO(response.content) as buffer:
+            workbook = load_workbook(buffer)
+            values = list(workbook.active.values)
+            workbook.close()
+        text = str(values)
+        for _, file in obj.photos:
+            self.assertIn(file.name, text)

@@ -16,7 +16,7 @@ UPLOAD_FIELDS = {
     Pendidikan: ('ijazah', 'transkrip'),
     RiwayatKarir: ('dokumen',),
     Portofolio: ('dokumen',),
-    Logbook: ('dokumen',),
+    Logbook: Logbook.FOTO_FIELDS,
 }
 
 

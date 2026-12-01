@@ -1781,6 +1781,12 @@ function initInlineImageSourceButtons() {
             }
 
             const modalId = button.getAttribute('data-file-source-open');
+            const desktopTarget = button.getAttribute('data-file-source-mobile');
+            if (desktopTarget && !window.matchMedia('(max-width: 768px), (pointer: coarse)').matches) {
+                const input = document.getElementById(desktopTarget);
+                if (input && !input.disabled) input.click();
+                return;
+            }
             openModal(modalId ? document.getElementById(modalId) : null);
         });
     });

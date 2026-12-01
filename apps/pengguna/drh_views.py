@@ -13,7 +13,12 @@ from .forms import DrhForm
 @login_required
 @require_GET
 def download(request):
-    form = DrhForm(request.GET, user=request.user)
+    return drh_response(request, request.user)
+
+
+def drh_response(request, user):
+    """Render the user authorized by the calling view."""
+    form = DrhForm(request.GET, user=user)
     if not form.is_valid():
         return HttpResponseBadRequest(
             ' '.join(f'{form.fields[key].label}: {" ".join(errors)}' for key, errors in form.errors.items()),
@@ -21,7 +26,7 @@ def download(request):
         )
     output = BytesIO()
     try:
-        build_drh(output, request.user, set(form.cleaned_data['bagian']),
+        build_drh(output, user, set(form.cleaned_data['bagian']),
                   lokasi=form.cleaned_data['lokasi'], tanggal=form.cleaned_data['tanggal'])
     except ImproperlyConfigured:
         return HttpResponse(
@@ -29,7 +34,7 @@ def download(request):
             status=503, content_type='text/plain; charset=utf-8',
         )
     output.seek(0)
-    name = slugify(request.user.get_full_name() or request.user.username) or 'pengguna'
+    name = slugify(user.get_full_name() or user.username) or 'pengguna'
     response = FileResponse(output, as_attachment=True, filename=f'DRH-{name}.pdf')
     response['Cache-Control'] = 'private, no-store'
     return response

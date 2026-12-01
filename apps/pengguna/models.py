@@ -126,8 +126,9 @@ class UserProfile(models.Model):
 
 
 class Logbook(models.Model):
+    FOTO_FIELDS = ('dokumen', 'foto_2', 'foto_3')
     LINGKUP_CHOICES = [(value, value) for value in (
-        'Dukungan Manajemen', 'Laboratorium', 'Layanan Teknis', 'Pengembangan Penerapan',
+        'Dukungan Manajemen', 'Laboratorium', 'Layanan Teknis', 'Pengembangan Penerapan', 'Satuan Kerja',
     )]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='logbook_input')
@@ -135,6 +136,8 @@ class Logbook(models.Model):
     tanggal = models.DateField()
     uraian = models.TextField()
     dokumen = models.FileField(upload_to='pengguna/logbook/', blank=True)
+    foto_2 = models.FileField(upload_to='pengguna/logbook/', blank=True)
+    foto_3 = models.FileField(upload_to='pengguna/logbook/', blank=True)
     peserta_user = models.ManyToManyField(User, through='PesertaLogbook', related_name='logbook_diikuti')
 
     class Meta:
@@ -142,6 +145,10 @@ class Logbook(models.Model):
 
     def __str__(self):
         return f'Logbook {self.tanggal}'
+
+    @property
+    def photos(self):
+        return [(name, getattr(self, name)) for name in self.FOTO_FIELDS if getattr(self, name)]
 
 
 class PesertaLogbook(models.Model):

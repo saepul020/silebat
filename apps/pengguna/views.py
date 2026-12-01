@@ -1,4 +1,3 @@
-from pathlib import Path
 from datetime import date
 
 from django.contrib import messages
@@ -40,7 +39,7 @@ from apps.core.permissions import (
 )
 
 from .forms import DrhForm, PelatihanForm, PesertaFormSet, UserForm, UserProfileForm, UserUpdateForm
-from .logbook_images import IMAGE_EXTENSIONS, preview_image
+from .logbook_images import logbook_file, logbook_photos, preview_image
 from .models import Logbook, Portofolio, Pelatihan, PesertaPelatihan, Role, User, UserProfile, get_default_role_queryset, get_sdm_users
 
 IMPORT_PENGGUNA_SESSION_KEY = "pengguna_import_validated_rows"
@@ -677,10 +676,11 @@ def sdm_materi(request, pk):
 @login_required
 def sdm_preview(request, pk):
     obj = get_object_or_404(Logbook, pk=pk)
-    if not obj.dokumen:
+    field = logbook_file(obj, request.GET.get('foto', 'dokumen'))
+    if not field:
         raise Http404('Dokumentasi belum tersedia.')
     try:
-        with obj.dokumen.open('rb') as file:
+        with field.open('rb') as file:
             response = HttpResponse(preview_image(file), content_type='image/jpeg')
     except (FileNotFoundError, ValidationError):
         raise Http404('Preview dokumentasi tidak tersedia.')
@@ -829,8 +829,7 @@ def dashboard_sdm(request):
                        'peserta__user__username', 'peserta__user__first_name', 'peserta__user__last_name'),
     )
     for item in log_list['items']:
-        is_image = item.dokumen and Path(item.dokumen.name).suffix.lower().lstrip('.') in IMAGE_EXTENSIONS
-        item.preview_url = reverse('pengguna:sdm_preview', args=[item.pk]) if is_image else ''
+        item.photo_list = logbook_photos(item, 'pengguna:sdm_preview')
     log_search = log_list['search_query']
     query = request.GET.copy()
     filters = {'user': selected_user_id, 'log_year': log_year, 'log_month': log_month,

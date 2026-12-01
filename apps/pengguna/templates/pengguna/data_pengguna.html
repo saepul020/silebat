@@ -45,30 +45,8 @@
     </a>
 </nav>
 
-<dialog id="drh-modal" class="drh-modal" aria-labelledby="drh-title">
-    <div class="delete-modal-header">
-        <h3 id="drh-title">Generate Daftar Riwayat Hidup</h3>
-        <button type="button" class="delete-modal-close" data-drh-close aria-label="Tutup">&times;</button>
-    </div>
-    <form method="get" action="{% url 'pengguna:drh_download' %}" target="_blank" rel="noopener" data-unsaved-ignore novalidate>
-        <div class="delete-modal-body">
-            <div>
-                {% include 'pengguna/user_field.html' with field=drh_form.tanggal %}
-                {% include 'pengguna/user_field.html' with field=drh_form.lokasi %}
-            </div>
-            <fieldset class="drh-modal__options">
-                <legend>{{ drh_form.bagian.label }}</legend>
-                {% for option in drh_form.bagian %}
-                <label class="drh-modal__option{% if option.data.attrs.disabled %} drh-modal__option--locked{% endif %}" for="{{ option.id_for_label }}"{% if option.data.attrs.disabled %} title="Belum ada data"{% endif %}>{{ option.tag }}<span>{{ option.choice_label }}</span></label>
-                {% endfor %}
-            </fieldset>
-        </div>
-        <div class="delete-modal-actions">
-            <button type="button" class="btn btn-secondary" data-drh-close>Batal</button>
-            <button type="submit" class="btn btn-primary">Download PDF</button>
-        </div>
-    </form>
-</dialog>
+{% url 'pengguna:drh_download' as drh_url %}
+{% include 'pengguna/drh_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}

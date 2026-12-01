@@ -1,0 +1,168 @@
+.pegawai-search__form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px;
+}
+
+.pegawai-search__field {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.pegawai-search__field label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.pegawai-search__field input {
+    width: 100%;
+    min-width: 0;
+}
+
+.pegawai-search__info {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.pegawai-search__table {
+    min-width: 930px;
+}
+
+.pegawai-search__table td {
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+.pegawai-search__col--number {
+    width: 56px;
+}
+
+.pegawai-search__col--photo {
+    width: 92px;
+}
+
+.pegawai-search__col--action {
+    width: 80px;
+}
+
+.pegawai-search__photo {
+    display: block;
+    width: 60px;
+    height: 80px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.pegawai-search__photo--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-soft);
+    color: var(--text-soft);
+    font-weight: 700;
+}
+
+.pegawai-drh {
+    min-width: 0;
+    padding: clamp(16px, 3vw, 36px);
+    color: #24364b;
+    background: #fff;
+    font-family: Arial, sans-serif;
+}
+
+.pegawai-drh__title {
+    margin: 0 0 28px;
+    text-align: center;
+    font-size: clamp(20px, 3vw, 26px);
+}
+
+.pegawai-drh__section {
+    margin: 24px 0 12px;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.pegawai-drh__category {
+    margin: 16px 0 8px;
+    font-size: 15px;
+}
+
+.pegawai-drh__table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.pegawai-drh__table th,
+.pegawai-drh__table td {
+    padding: 10px 8px;
+    border: 1px solid #d7dfe7;
+    vertical-align: top;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-weight: 400;
+}
+
+.pegawai-drh__table thead th {
+    background: #24364b;
+    color: #fff;
+    font-weight: 700;
+    /* Match the PDF despite the global table alignment rule. */
+    text-align: center !important;
+    vertical-align: middle;
+}
+
+.pegawai-drh__table tbody th {
+    font-weight: 700;
+}
+
+.pegawai-drh__table tbody tr:nth-child(even) {
+    background: #f3f6f9;
+}
+
+.pegawai-drh__label {
+    width: 27%;
+}
+
+.pegawai-drh__photo-col {
+    width: 23%;
+}
+
+.pegawai-drh__table .pegawai-drh__photo {
+    padding: 8px;
+    text-align: center !important;
+    vertical-align: middle;
+    background: #fff;
+}
+
+.pegawai-drh__photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pegawai-drh__points {
+    margin: 0;
+    padding-left: 18px;
+    text-align: justify;
+}
+
+.pegawai-drh__table .pegawai-drh__center,
+.pegawai-drh__table .pegawai-drh__empty {
+    text-align: center !important;
+}
+
+@media (max-width: 480px) {
+    .pegawai-search__form {
+        padding: 16px;
+    }
+
+}

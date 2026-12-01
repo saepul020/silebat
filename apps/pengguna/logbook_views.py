@@ -1,18 +1,15 @@
-from pathlib import Path
-
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
-from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.core.list_pagination import paginate_list
 from apps.core.permissions import is_super_admin
 from .forms import LogbookForm, LogbookPesertaSet
-from .logbook_images import IMAGE_EXTENSIONS, preview_image
+from .logbook_images import logbook_file, logbook_photos, preview_image
 from .models import Logbook
 
 
@@ -28,12 +25,6 @@ def _obj(request, pk):
     return get_object_or_404(queryset, pk=pk)
 
 
-def _preview_url(obj):
-    if obj and obj.dokumen and Path(obj.dokumen.name).suffix.lower().lstrip('.') in IMAGE_EXTENSIONS:
-        return reverse('pengguna:logbook_preview', args=[obj.pk])
-    return ''
-
-
 @login_required
 def daftar(request, import_context=None):
     context = paginate_list(request, _logbook(request.user), search_fields=(
@@ -42,7 +33,7 @@ def daftar(request, import_context=None):
     context['can_view_all'] = is_super_admin(request.user)
     context['import_context'] = import_context or {}
     for item in context['items']:
-        item.preview_url = _preview_url(item)
+        item.photo_list = logbook_photos(item)
     return render(request, 'pengguna/logbook_list.html', context)
 
 
@@ -67,7 +58,8 @@ def form(request, pk=None):
     return render(request, 'pengguna/logbook_form.html', {
         'form': bound, 'peserta': peserta, 'obj': obj,
         'page_title': 'Edit Logbook Harian' if obj else 'Tambah Logbook Harian',
-        'preview_url': _preview_url(obj),
+        'photos': [dict(photo, deleted=photo['key'] in bound.deleted_photos)
+                   for photo in logbook_photos(obj)] if obj else [],
     })
 
 
@@ -92,13 +84,16 @@ def hapus(request, pk):
 @login_required
 def dokumen(request, pk):
     obj = _obj(request, pk)
-    if not obj.dokumen:
+    field = logbook_file(obj, request.GET.get('foto', 'dokumen'))
+    if not field:
         raise Http404('Dokumentasi belum tersedia.')
     try:
-        file = obj.dokumen.open('rb')
+        file = field.open('rb')
     except FileNotFoundError:
         raise Http404('Dokumentasi tidak ditemukan.')
-    return FileResponse(file, as_attachment=True)
+    response = FileResponse(file, as_attachment=True)
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 def _preview(file):
@@ -120,10 +115,11 @@ def preview_upload(request):
 @login_required
 def preview(request, pk):
     obj = _obj(request, pk)
-    if not obj.dokumen:
+    field = logbook_file(obj, request.GET.get('foto', 'dokumen'))
+    if not field:
         raise Http404('Dokumentasi belum tersedia.')
     try:
-        with obj.dokumen.open('rb') as file:
+        with field.open('rb') as file:
             return _preview(file)
     except (FileNotFoundError, forms.ValidationError):
         raise Http404('Preview dokumentasi tidak tersedia.')

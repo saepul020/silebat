@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/gallery.css' %}?v=20261201-2">{% endblock %}
 {% block title %}{{ page_title }}{% endblock %}
 {% block content %}
 <div class="page-header"><h1>{{ page_title }}</h1><p>Catat pelaksanaan dan peserta kegiatan harian.</p></div>
@@ -12,43 +14,42 @@
             <div data-logbook-data class="is-status-dependent{% if form.lock_fields %} is-locked{% endif %}"{% if form.lock_fields %} inert{% endif %}>
                 <div class="form-row form-row-1">{% include 'pengguna/user_field.html' with field=form.tanggal %}</div>
                 <div class="form-row form-row-1">{% include 'pengguna/user_field.html' with field=form.uraian %}</div>
-                <div class="form-group{% if form.dokumen.errors %} has-error{% endif %}">
-                    <div class="upload-card upload-card--original" data-upload-control data-upload-mode="replace-only" data-file-label="Dokumentasi kegiatan" data-existing-url="{{ preview_url }}" data-upload-preview-url="{% url 'pengguna:logbook_upload' %}">
-                        <div class="upload-card__head"><label for="{{ form.dokumen.id_for_label }}">{{ form.dokumen.label }}</label></div>
-                        <div class="upload-preview-stack">
-                            <div class="upload-preview-section{% if not preview_url %} is-hidden{% endif %}" data-stored-preview-section>
-                                <div class="upload-preview-section__label">Dokumentasi Tersimpan:</div>
-                                <div class="upload-preview-card{% if not preview_url %} is-empty{% endif %}" data-stored-preview-card>
-                                    <div class="upload-preview-card__empty">Belum ada gambar tersimpan</div>
-                                    <div class="upload-preview-card__body"><div class="upload-preview-frame"><img alt="Dokumentasi tersimpan" data-stored-preview-image{% if preview_url %} src="{{ preview_url }}"{% endif %}></div></div>
-                                </div>
-                            </div>
-                            <div class="upload-field">
-                                <div class="upload-input-wrap upload-input-wrap--inline upload-input-wrap--file-proxy" data-inline-file-proxy>
-                                    <div class="upload-input-wrap__field">
-                                        {{ form.dokumen }}
-                                        <label for="{{ form.dokumen.id_for_label }}" class="file-input-proxy">
-                                            <span class="file-input-proxy__button" aria-hidden="true"><i class="bi bi-image"></i></span>
-                                            <span class="file-input-proxy__text is-placeholder" data-inline-file-text>Pilih gambar dokumentasi</span>
-                                        </label>
-                                    </div>
-                                    <div class="upload-file-state upload-file-state--inline is-hidden" data-file-state data-inline-file-state>
-                                        <button type="button" class="upload-file-state__action upload-file-state__action--icon" data-file-state-action data-inline-file-clear data-mode="clear-selected" title="Batalkan Upload" aria-label="Batalkan Upload"><i class="bi bi-x-lg"></i></button>
-                                    </div>
-                                </div>
-                                <p class="input-help-text">JPG, JPEG, PNG, atau HEIC/HEIF (foto iPhone). Maksimal 7 MB.</p>
-                                <p class="input-error-text" data-inline-file-error-node hidden></p>
-                                {% for error in form.dokumen.errors %}<p class="input-error-text" data-user-error>*{{ error }}</p>{% endfor %}
-                            </div>
-                            <div class="upload-preview-section" data-selected-preview-section>
-                                <div class="upload-preview-section__label">Dokumentasi Baru:</div>
-                                <div class="upload-preview-card is-empty" data-selected-preview-card>
-                                    <div class="upload-preview-card__empty">Belum ada gambar baru dipilih</div>
-                                    <div class="upload-preview-card__body"><div class="upload-preview-frame"><img alt="Preview dokumentasi baru" data-selected-preview-image></div></div>
-                                </div>
-                            </div>
+                <div class="form-group{% if form.dokumen.errors or form.hapus_foto.errors %} has-error{% endif %}">
+                    <div class="upload-card landing-gallery-upload" data-gallery-upload data-gallery-max="3" data-gallery-required="true" data-gallery-preview="{% url 'pengguna:logbook_upload' %}">
+                        <div class="upload-card__head">
+                            <label for="{{ form.dokumen.id_for_label }}">Dokumentasi Kegiatan</label>
+                            <span class="landing-gallery-limit">Maksimal 3 foto, masing-masing 7 MB</span>
                         </div>
-                        {% if obj.dokumen %}<a href="{% url 'pengguna:logbook_dokumen' obj.pk %}">Download dokumentasi asli</a>{% endif %}
+                        <div class="upload-field">
+                            <div class="landing-gallery-picker">
+                                {{ form.dokumen }}
+                                <button type="button" class="landing-gallery-trigger" data-gallery-trigger data-file-source-open="logbook-source-modal" data-file-source-mobile="{{ form.dokumen.id_for_label }}" aria-haspopup="dialog" aria-controls="logbook-source-modal">
+                                    <span class="landing-gallery-trigger__icon"><i class="bi bi-images" aria-hidden="true"></i></span>
+                                    <span data-gallery-status>Tambah foto dokumentasi</span>
+                                </button>
+                                <input type="file" id="logbook-camera" class="landing-gallery-input" accept="image/jpeg,image/png,image/heic,image/heif" capture="environment" data-gallery-camera data-unsaved-ignore-field aria-label="Ambil foto dokumentasi dengan kamera">
+                            </div>
+                            <p class="input-help-text">JPG, JPEG, PNG, HEIC/HEIF. Per-file 7 MB</p>
+                            <p class="input-error-text" data-gallery-error hidden></p>
+                            {% for error in form.dokumen.errors %}<p class="input-error-text" data-user-error>*{{ error }}</p>{% endfor %}
+                            {% for error in form.hapus_foto.errors %}<p class="input-error-text" data-user-error>*{{ error }}</p>{% endfor %}
+                        </div>
+                        <div class="landing-gallery-strip" data-gallery-strip>
+                            {% for photo in photos %}
+                            <div class="landing-gallery-thumb" data-gallery-existing-item>
+                                {% if photo.preview %}<img src="{{ photo.preview }}" alt="Dokumentasi tersimpan {{ forloop.counter }}">
+                                {% else %}<a class="landing-gallery-file" href="{{ photo.download }}">Download dokumentasi asli</a>{% endif %}
+                                <label class="landing-gallery-remove" title="Hapus foto" aria-label="Hapus dokumentasi {{ forloop.counter }}">
+                                    <input type="checkbox" name="{{ form.hapus_foto.html_name }}" value="{{ photo.key }}"{% if photo.deleted %} checked{% endif %} data-gallery-remove>
+                                    <span><i class="bi bi-x-lg" aria-hidden="true"></i></span>
+                                </label>
+                                <a class="landing-gallery-download" href="{{ photo.download }}" title="Download dokumentasi asli" aria-label="Download dokumentasi asli {{ forloop.counter }}"><i class="bi bi-download" aria-hidden="true"></i></a>
+                                <span class="landing-gallery-name">{{ photo.name }}</span>
+                            </div>
+                            {% endfor %}
+                            <div class="landing-gallery-new" data-gallery-new></div>
+                            <div class="landing-gallery-empty" data-gallery-empty><i class="bi bi-images" aria-hidden="true"></i><span>Belum ada foto dipilih</span></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -60,4 +61,23 @@
         </div>
     </form>
 </div>
+<div class="delete-modal file-source-modal" id="logbook-source-modal" data-file-source-modal>
+    <div class="delete-modal-backdrop" data-file-source-close></div>
+    <div class="delete-modal-card file-source-modal__card" role="dialog" aria-modal="true" aria-labelledby="logbook-source-title">
+        <div class="delete-modal-header">
+            <h3 id="logbook-source-title">Pilih Sumber Foto</h3>
+            <button type="button" class="delete-modal-close" data-file-source-close aria-label="Tutup">&times;</button>
+        </div>
+        <div class="delete-modal-body file-source-option">
+            <button type="button" class="file-source-option__button" data-file-source-select="upload" data-file-source-target="{{ form.dokumen.id_for_label }}">
+                <i class="bi bi-folder2-open" aria-hidden="true"></i><span>Upload dari Direktori</span>
+            </button>
+            <button type="button" class="file-source-option__button" data-file-source-select="camera" data-file-source-target="logbook-camera">
+                <i class="bi bi-camera" aria-hidden="true"></i><span>Ambil Foto</span>
+            </button>
+        </div>
+    </div>
+</div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/gallery.js' %}?v=20261201-2" defer></script>{% endblock %}

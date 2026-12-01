@@ -17,7 +17,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import BaseDocTemplate, Flowable, Frame, Image, KeepTogether, LongTable, PageTemplate, Paragraph, Spacer, TableStyle
 
 from .models import Pelatihan, UserProfile
-from .drh_data import get_drh_data
+from .drh_data import get_drh_data, get_drh_personal
 
 
 LEFT, RIGHT, TOP, BOTTOM = 25 * mm, 15 * mm, 20 * mm, 15 * mm
@@ -123,21 +123,9 @@ def _photo(field):
 
 
 def _personal(user, profile):
-    with translation.override('id'):
-        birth = ', '.join(part for part in (
-            getattr(profile, 'tempat_lahir', ''),
-            date_format(profile.tanggal_lahir, 'd F Y') if profile and profile.tanggal_lahir else '',
-        ) if part)
-    rows = [
-        ('Nama Lengkap', user.get_full_name() or user.username),
-        ('NIP / NIK', user.nip), ('Tempat, Tanggal Lahir', birth),
-        ('Jenis Kelamin', profile.get_jenis_kelamin_display() if profile else ''),
-        ('Email', user.email), ('Nomor Handphone', user.no_hp),
-        ('Jabatan', getattr(profile, 'jabatan', '')),
-    ]
+    rows = get_drh_personal(user, profile)
     data = [[_text(label, 'label'), value, ''] for label, value in rows]
     data[0][2] = _photo(getattr(profile, 'foto_profil', None))
-    data.append([_text('Alamat', 'label'), getattr(profile, 'alamat', ''), ''])
     table = _table(
         ['Keterangan', 'Data Pribadi', 'Foto Profil'], data,
         [45 * mm, WIDTH - 45 * mm - PHOTO_WIDTH, PHOTO_WIDTH], spans=[((2, 1), (2, len(data)))],
