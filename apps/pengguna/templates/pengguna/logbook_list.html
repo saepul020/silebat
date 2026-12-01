@@ -19,11 +19,12 @@
                 <col>
                 <col class="user-table__col--compact">
                 <col class="user-table__col--text">
+                <col class="user-table__col--text">
                 <col class="user-table__col--action">
             </colgroup>
             <thead><tr>
                 {% if can_view_all %}<th>Penginput</th>{% endif %}
-                <th class="user-table__compact">Tanggal Pelaksanaan</th><th class="cell-wrap">Uraian Kegiatan</th><th class="user-table__compact">Dokumentasi Kegiatan</th><th class="cell-wrap">Peserta Kegiatan</th><th class="cell-action">Aksi</th>
+                <th class="user-table__compact">Tanggal Pelaksanaan</th><th class="cell-wrap">Uraian Kegiatan</th><th class="user-table__compact">Dokumentasi Kegiatan</th><th class="cell-wrap">Peserta Kegiatan</th><th class="cell-wrap">Lingkup Kegiatan</th><th class="cell-action">Aksi</th>
             </tr></thead>
             <tbody>
                 {% for item in items %}
@@ -40,12 +41,13 @@
                         {% empty %}-{% endfor %}
                     </td>
                     <td class="user-table__nowrap" data-sort-value="{% for row in item.peserta.all %}{{ row.user.get_full_name|default:row.user.username }}{% if not forloop.last %}; {% endif %}{% endfor %}"><ul>{% for row in item.peserta.all %}<li>{{ row.user.get_full_name|default:row.user.username }}</li>{% endfor %}</ul></td>
+                    <td class="cell-wrap">{{ item.lingkup|default:'-' }}</td>
                     <td class="cell-action user-table__nowrap"><div class="table-action-group">
                         <a href="{% url 'pengguna:logbook_edit' item.pk %}" class="btn btn-warning btn-sm" title="Edit" aria-label="Edit logbook"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
                         <a href="{% url 'pengguna:logbook_hapus' item.pk %}" class="btn btn-danger btn-sm" title="Hapus" aria-label="Hapus logbook"><i class="bi bi-trash3-fill" aria-hidden="true"></i></a>
                     </div></td>
                 </tr>
-                {% empty %}<tr><td colspan="{% if can_view_all %}6{% else %}5{% endif %}"><div class="empty-state">Belum ada logbook harian.</div></td></tr>{% endfor %}
+                {% empty %}<tr><td colspan="{% if can_view_all %}7{% else %}6{% endif %}"><div class="empty-state">Belum ada logbook harian.</div></td></tr>{% endfor %}
             </tbody>
         </table>
     </div>

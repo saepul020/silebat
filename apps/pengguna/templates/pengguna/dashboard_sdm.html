@@ -284,7 +284,7 @@
     <p class="input-error-text" data-live-error role="status" hidden></p>
     <div class="table-scroll-area table-scroll--list" tabindex="0" aria-label="Tabel Logbook Harian">
         <table class="table-data user-table user-table--logbook">
-            <thead><tr><th>Tanggal Pelaksanaan</th><th>Penginput</th><th>Uraian Kegiatan</th><th>Dokumentasi Kegiatan</th><th>Peserta Kegiatan</th></tr></thead>
+            <thead><tr><th>Tanggal Pelaksanaan</th><th>Penginput</th><th>Uraian Kegiatan</th><th>Dokumentasi Kegiatan</th><th>Peserta Kegiatan</th><th>Lingkup Kegiatan</th></tr></thead>
             <tbody>
             {% for item in logbook_page %}
             <tr>
@@ -301,8 +301,9 @@
                         {% empty %}-{% endfor %}
                 </td>
                 <td><ul>{% for row in item.peserta.all %}<li><span class="user-table__person">{{ row.user.get_full_name|default:row.user.username }}</span></li>{% endfor %}</ul></td>
+                <td class="cell-wrap">{{ item.lingkup|default:'-' }}</td>
             </tr>
-            {% empty %}<tr><td colspan="5"><div class="empty-state">{% if log_search %}Tidak ada Logbook Harian yang sesuai dengan pencarian.{% else %}Belum ada Logbook Harian pada periode ini.{% endif %}</div></td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="6"><div class="empty-state">{% if log_search %}Tidak ada Logbook Harian yang sesuai dengan pencarian.{% else %}Belum ada Logbook Harian pada periode ini.{% endif %}</div></td></tr>{% endfor %}
             </tbody>
         </table>
     </div>
