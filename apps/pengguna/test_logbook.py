@@ -1,4 +1,6 @@
 from io import BytesIO
+import json
+import re
 import shutil
 import tempfile
 from datetime import date
@@ -255,7 +257,10 @@ class LogbookTests(TestCase):
     def test_leaving_does_not_remove_other_users_data_or_document(self):
         obj = self.create(dokumen=upload())
         url = reverse('pengguna:logbook_hapus', args=[obj.pk])
-        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertRedirects(self.client.get(url), reverse('pengguna:logbook_daftar'))
+        listing = self.client.get(reverse('pengguna:logbook_daftar'))
+        self.assertContains(listing, 'data-delete-url="' + url + '"')
+        self.assertContains(listing, 'Data peserta lain tetap tersimpan.')
         self.assertEqual(obj.peserta.count(), 2)
         self.assertEqual(self.client.post(url).status_code, 302)
         self.assertTrue(Logbook.objects.filter(pk=obj.pk).exists())
@@ -361,7 +366,18 @@ class LogbookTests(TestCase):
         self.assertEqual(len(obj.photos), 3)
         self.assertEqual(obj.lingkup, 'Satuan Kerja')
         listing = self.client.get(reverse('pengguna:logbook_daftar'))
-        self.assertContains(listing, 'data-inventory-photo-open', count=3)
+        self.assertContains(listing, 'data-inventory-photo-open', count=1)
+        self.assertContains(listing, 'class="inventory-photo__thumb"', count=1)
+        self.assertContains(listing, f'data-photo-gallery="logbook-photos-{obj.pk}"')
+        gallery = re.search(
+            rf'<script id="logbook-photos-{obj.pk}" type="application/json">(.*?)</script>',
+            listing.content.decode(),
+        )
+        self.assertIsNotNone(gallery)
+        photos = json.loads(gallery[1])
+        self.assertEqual([photo['key'] for photo in photos], list(Logbook.FOTO_FIELDS))
+        self.assertNotContains(listing, f'src="{photos[1]["preview"]}"')
+        self.assertNotContains(listing, f'src="{photos[2]["preview"]}"')
         for actor in (self.actor, self.other, self.admin, self.outsider):
             self.client.force_login(actor)
             for name in Logbook.FOTO_FIELDS:
@@ -447,7 +463,19 @@ class LogbookTests(TestCase):
         obj = self.create(dokumen=[upload('satu.jpg'), upload('dua.png'), upload('tiga.png')], tanggal=timezone.localdate().isoformat())
         self.client.force_login(self.admin)
         response = self.client.get(reverse('pengguna:dashboard_sdm'))
-        self.assertContains(response, 'data-inventory-photo-open', count=3)
+        self.assertContains(response, 'data-inventory-photo-open', count=1)
+        self.assertContains(response, 'class="inventory-photo__thumb"', count=1)
+        self.assertContains(response, f'data-photo-gallery="sdm-logbook-photos-{obj.pk}"')
+        gallery = re.search(
+            rf'<script id="sdm-logbook-photos-{obj.pk}" type="application/json">(.*?)</script>',
+            response.content.decode(),
+        )
+        self.assertIsNotNone(gallery)
+        photos = json.loads(gallery[1])
+        self.assertEqual([photo['key'] for photo in photos], list(Logbook.FOTO_FIELDS))
+        self.assertEqual(photos[0]['preview'], reverse('pengguna:sdm_preview', args=[obj.pk]))
+        self.assertNotContains(response, f'src="{photos[1]["preview"]}"')
+        self.assertNotContains(response, f'src="{photos[2]["preview"]}"')
         response = self.client.get(reverse('pengguna:logbook_export'))
         from openpyxl import load_workbook
         with BytesIO(response.content) as buffer:

@@ -307,7 +307,10 @@ class KarirTests(TestCase):
     def test_delete_confirmation_and_cleanup(self):
         obj = self.create()
         url = reverse('pengguna:karir_hapus', args=[obj.pk])
-        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertRedirects(self.client.get(url), reverse('pengguna:karir_daftar'))
+        listing = self.client.get(reverse('pengguna:karir_daftar'))
+        self.assertContains(listing, 'data-delete-url="' + url + '"')
+        self.assertContains(listing, 'id="operasionalDeleteForm"')
         self.assertTrue(RiwayatKarir.objects.filter(pk=obj.pk).exists())
         with self.captureOnCommitCallbacks(execute=True):
             self.assertEqual(self.client.post(url).status_code, 302)

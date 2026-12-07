@@ -61,7 +61,7 @@ def hapus(request, pk):
         obj.delete()
         messages.success(request, 'Portofolio proyek & kegiatan berhasil dihapus.')
         return redirect('pengguna:portofolio_daftar')
-    return render(request, 'pengguna/portofolio_hapus.html', {'obj': obj})
+    return redirect('pengguna:portofolio_daftar')
 
 
 @login_required

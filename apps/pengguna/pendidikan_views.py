@@ -60,7 +60,7 @@ def hapus(request, pk):
         obj.delete()
         messages.success(request, 'Data pendidikan berhasil dihapus.')
         return redirect('pengguna:pendidikan_daftar')
-    return render(request, 'pengguna/pendidikan_hapus.html', {'obj': obj})
+    return redirect('pengguna:pendidikan_daftar')
 
 
 @login_required

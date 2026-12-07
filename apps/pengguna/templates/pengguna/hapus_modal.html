@@ -1,0 +1,28 @@
+<div class="delete-modal" id="operasionalDeleteModal">
+    <div class="delete-modal-backdrop" id="operasionalDeleteModalBackdrop"></div>
+    <div class="delete-modal-card" role="dialog" aria-modal="true" aria-labelledby="operasionalDeleteModalTitle">
+        <div class="delete-modal-header">
+            <h3 id="operasionalDeleteModalTitle">Konfirmasi Hapus</h3>
+            <button type="button" class="delete-modal-close" id="operasionalDeleteModalClose" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="delete-modal-body">
+            {% if delete_shared and not can_view_all %}
+            <p>Apakah Anda yakin ingin menghapus keikutsertaan Anda pada logbook berikut?</p>
+            {% else %}
+            <p>Apakah Anda yakin ingin menghapus data {{ delete_label }} berikut?</p>
+            {% endif %}
+            <div class="delete-user-info">
+                <p><strong>Data:</strong> <span id="operasionalDeleteItemName">-</span></p>
+                <p><strong>Info:</strong> <span id="operasionalDeleteItemMeta">-</span></p>
+            </div>
+            <p class="delete-warning-text">{% if delete_shared %}{% if can_view_all %}Logbook beserta seluruh peserta dan dokumentasinya akan dihapus dari semua akun peserta.{% else %}Logbook akan dihapus dari akun Anda. Data peserta lain tetap tersimpan.{% endif %}{% else %}{{ delete_warning }} Tindakan ini tidak dapat dibatalkan.{% endif %}</p>
+        </div>
+        <div class="delete-modal-actions">
+            <button type="button" class="btn btn-secondary" id="operasionalDeleteModalCancel">Batal</button>
+            <form method="post" id="operasionalDeleteForm" data-unsaved-ignore>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+            </form>
+        </div>
+    </div>
+</div>

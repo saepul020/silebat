@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', function () {
         initInventoryPhotoPreview,
         initPeminjamanFormBehavior,
         initNotificationAnnouncementFormBehavior,
-        initConfirmSubmitForms,
         initSortableListTables,
         initLocalListSearch,
         initMasterShowEntriesControl,
@@ -64,7 +63,12 @@ function initInventoryPhotoPreview() {
     const image = modal?.querySelector('[data-inventory-photo-image]');
     const caption = modal?.querySelector('[data-inventory-photo-caption]');
     const card = modal?.querySelector('.inventory-photo__card');
+    const counter = modal?.querySelector('[data-inventory-photo-counter]');
+    const previous = modal?.querySelector('[data-inventory-photo-prev]');
+    const next = modal?.querySelector('[data-inventory-photo-next]');
     let activeTrigger = null;
+    let photos = [];
+    let index = 0;
 
     if (!modal || !image || !caption || !card) {
         return;
@@ -76,9 +80,31 @@ function initInventoryPhotoPreview() {
         image.removeAttribute('src');
         image.alt = '';
         caption.textContent = '';
+        photos = [];
+        index = 0;
+        if (counter) counter.textContent = '';
+        [previous, next].forEach(button => {
+            if (button) button.hidden = button.disabled = true;
+        });
         document.body.classList.remove('is-scroll-locked');
         activeTrigger?.focus();
         activeTrigger = null;
+    }
+
+    function renderPhoto() {
+        image.src = photos[index].preview;
+        image.alt = activeTrigger.getAttribute('data-photo-alt') || 'Foto barang';
+        caption.textContent = activeTrigger.getAttribute('data-photo-caption') || '';
+        if (counter) counter.textContent = `${index + 1} / ${photos.length}`;
+        [previous, next].forEach(button => {
+            if (button) button.hidden = button.disabled = photos.length <= 1;
+        });
+    }
+
+    function showPhoto(direction) {
+        if (photos.length <= 1) return;
+        index = (index + direction + photos.length) % photos.length;
+        renderPhoto();
     }
 
     function openModal(trigger) {
@@ -88,9 +114,20 @@ function initInventoryPhotoPreview() {
         }
 
         activeTrigger = trigger;
-        image.src = src;
-        image.alt = trigger.getAttribute('data-photo-alt') || 'Foto barang';
-        caption.textContent = trigger.getAttribute('data-photo-caption') || '';
+        photos = [{ preview: src }];
+        const galleryId = trigger.getAttribute('data-photo-gallery');
+        const gallery = galleryId ? document.getElementById(galleryId) : null;
+        if (gallery?.type === 'application/json') {
+            try {
+                const data = JSON.parse(gallery.textContent);
+                const images = Array.isArray(data) ? data.filter(photo => typeof photo?.preview === 'string' && photo.preview) : [];
+                if (images.length) photos = images;
+            } catch {
+                // Keep the single-photo preview when gallery metadata is unavailable.
+            }
+        }
+        index = 0;
+        renderPhoto();
         modal.hidden = false;
         modal.setAttribute('aria-hidden', 'false');
         document.body.classList.add('is-scroll-locked');
@@ -105,10 +142,16 @@ function initInventoryPhotoPreview() {
     modal.querySelectorAll('[data-inventory-photo-close]').forEach(function (button) {
         button.addEventListener('click', closeModal);
     });
+    previous?.addEventListener('click', () => showPhoto(-1));
+    next?.addEventListener('click', () => showPhoto(1));
 
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && !modal.hidden) {
+        if (modal.hidden) return;
+        if (event.key === 'Escape') {
             closeModal();
+        } else if (photos.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+            event.preventDefault();
+            showPhoto(event.key === 'ArrowLeft' ? -1 : 1);
         }
     });
 }
@@ -1843,6 +1886,125 @@ function initInlineImageSourceButtons() {
    KALENDER FORM PENGGUNA
    Picker bersama untuk tanggal kegiatan dan kelulusan.
 ======================================== */
+function initCalendarNavigation({ popup, title, state, monthNames, onChange }) {
+    const firstYear = 1000;
+    const lastYear = 9999;
+    let mode = '';
+    let rangeStart = state.year;
+    const arrows = title.closest('.date-picker-header').querySelectorAll('.date-picker-nav');
+    title.classList.add('date-picker-title--interactive');
+    title.innerHTML = '<button type="button" class="date-picker-period" data-calendar-month></button>'
+        + '<button type="button" class="date-picker-period" data-calendar-year></button>'
+        + '<span class="date-picker-range" aria-live="polite" hidden></span>';
+    const monthButton = title.querySelector('[data-calendar-month]');
+    const yearButton = title.querySelector('[data-calendar-year]');
+    const range = title.querySelector('.date-picker-range');
+    const panel = document.createElement('div');
+    panel.className = 'date-picker-choices';
+    panel.hidden = true;
+    panel.innerHTML = '<div class="date-picker-options"></div>';
+    title.closest('.date-picker-header').after(panel);
+    const options = panel.querySelector('.date-picker-options');
+
+    function syncHeader() {
+        monthButton.hidden = Boolean(mode);
+        yearButton.hidden = mode === 'year';
+        range.hidden = mode !== 'year';
+        monthButton.textContent = monthNames[state.month];
+        monthButton.setAttribute('aria-label', `Pilih bulan, saat ini ${monthNames[state.month]}`);
+        yearButton.textContent = String(state.year);
+        yearButton.setAttribute('aria-label', `Pilih tahun, saat ini ${state.year}`);
+        monthButton.setAttribute('aria-expanded', String(mode === 'month'));
+        yearButton.setAttribute('aria-expanded', String(mode === 'year'));
+        range.textContent = `${rangeStart} - ${rangeStart + 11}`;
+        arrows.forEach((button, index) => {
+            const previous = index === 0;
+            const atLimit = mode === 'year'
+                ? (previous ? rangeStart === firstYear : rangeStart + 11 === lastYear)
+                : (previous ? state.year === firstYear && state.month === 0
+                    : state.year === lastYear && state.month === 11);
+            button.disabled = mode === 'month' || atLimit;
+            button.setAttribute('aria-disabled', String(button.disabled));
+            button.setAttribute('aria-label', mode === 'year'
+                ? (previous ? '12 tahun sebelumnya' : '12 tahun berikutnya')
+                : (previous ? 'Bulan sebelumnya' : 'Bulan berikutnya'));
+        });
+    }
+
+    function reset() {
+        mode = '';
+        panel.hidden = true;
+        popup.classList.remove('date-picker-popup--choosing');
+        syncHeader();
+    }
+
+    function choose(value) {
+        const isYear = mode === 'year';
+        if (isYear) state.year = value;
+        else state.month = value;
+        onChange();
+        if (isYear) open('month');
+        else monthButton.focus({ preventScroll: true });
+    }
+
+    function renderOptions() {
+        const isYear = mode === 'year';
+        rangeStart = Math.max(firstYear, Math.min(lastYear - 11, rangeStart));
+        options.replaceChildren();
+        for (let index = 0; index < 12; index += 1) {
+            const value = isYear ? rangeStart + index : index;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'date-picker-option';
+            button.textContent = isYear ? String(value) : monthNames[value];
+            button.dataset.calendarValue = String(value);
+            button.setAttribute('aria-pressed', String(value === (isYear ? state.year : state.month)));
+            button.addEventListener('click', event => {
+                event.stopPropagation();
+                choose(value);
+            });
+            options.appendChild(button);
+        }
+        syncHeader();
+    }
+
+    function open(nextMode) {
+        if (mode === nextMode) {
+            reset();
+            return;
+        }
+        mode = nextMode;
+        rangeStart = Math.floor(state.year / 12) * 12;
+        panel.hidden = false;
+        popup.classList.add('date-picker-popup--choosing');
+        renderOptions();
+        options.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    }
+
+    monthButton.addEventListener('click', () => open('month'));
+    yearButton.addEventListener('click', () => open('year'));
+    arrows.forEach((button, index) => button.addEventListener('click', () => {
+        if (button.disabled) return;
+        const direction = index === 0 ? -1 : 1;
+        if (mode === 'year') {
+            rangeStart += direction * 12;
+            renderOptions();
+        } else if (!mode) {
+            const date = new Date(state.year, state.month + direction, 1);
+            state.year = date.getFullYear();
+            state.month = date.getMonth();
+            onChange();
+        }
+    }));
+    return {
+        reset,
+        render() {
+            state.year = Math.max(firstYear, Math.min(lastYear, state.year));
+            reset();
+        },
+    };
+}
+
 function initUserDatePickers(form) {
     const startDateInput = form.querySelector('[data-training-start-date="true"], [data-user-start-date]');
     const endDateInput = form.querySelector('[data-training-end-date="true"], [data-user-end-date]');
@@ -1913,10 +2075,6 @@ function initUserDatePickers(form) {
         return `${day} ${month} ${year}`;
     }
 
-    function formatDateForCalendarLabel(year, monthIndex) {
-        return `${monthNamesLongId[monthIndex]} ${year}`;
-    }
-
     function dateOnlyKey(date) {
         return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
     }
@@ -1978,12 +2136,11 @@ function initUserDatePickers(form) {
         const title = popup.querySelector('[data-calendar-title="true"]');
         const weekdays = popup.querySelector('[data-calendar-weekdays="true"]');
         const grid = popup.querySelector('[data-calendar-grid="true"]');
-        const prevButton = popup.querySelector('[data-calendar-nav="prev"]');
-        const nextButton = popup.querySelector('[data-calendar-nav="next"]');
         const todayButton = popup.querySelector('[data-calendar-action="today"]');
         const clearButton = popup.querySelector('[data-calendar-action="clear"]');
         const initialDate = parseDisplayDate(input.value) || new Date();
         const state = { year: initialDate.getFullYear(), month: initialDate.getMonth() };
+        const navigation = initCalendarNavigation({ popup, title, state, monthNames: monthNamesLongId, onChange: renderCalendar });
 
         weekdays.innerHTML = dayNamesShortId.map(function (dayName) {
             return `<span class="date-picker-weekday">${dayName}</span>`;
@@ -1991,7 +2148,7 @@ function initUserDatePickers(form) {
 
         function renderCalendar() {
             grid.innerHTML = '';
-            title.textContent = formatDateForCalendarLabel(state.year, state.month);
+            navigation.render();
 
             const firstDay = new Date(state.year, state.month, 1, 12, 0, 0, 0);
             const startOffset = firstDay.getDay();
@@ -2078,6 +2235,7 @@ function initUserDatePickers(form) {
         }
 
         function closePopup() {
+            navigation.reset();
             popup.hidden = true;
             wrapper.classList.remove('is-open');
             popup.style.left = '';
@@ -2094,18 +2252,6 @@ function initUserDatePickers(form) {
                 return;
             }
             closePopup();
-        });
-
-        prevButton.addEventListener('click', function () {
-            state.month = state.month === 0 ? 11 : state.month - 1;
-            state.year = state.month === 11 ? state.year - 1 : state.year;
-            renderCalendar();
-        });
-
-        nextButton.addEventListener('click', function () {
-            state.month = state.month === 11 ? 0 : state.month + 1;
-            state.year = state.month === 0 ? state.year + 1 : state.year;
-            renderCalendar();
         });
 
         todayButton.addEventListener('click', function () {
@@ -5225,10 +5371,6 @@ function initPeminjamanFormBehavior() {
         return `${day} ${month} ${year}`;
     }
 
-    function formatDateForCalendarLabel(year, monthIndex) {
-        return `${monthNamesLongId[monthIndex]} ${year}`;
-    }
-
     function formatDateForComparison(date) {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -5861,8 +6003,6 @@ function initPeminjamanFormBehavior() {
         const title = popup.querySelector('[data-calendar-title="true"]');
         const weekdays = popup.querySelector('[data-calendar-weekdays="true"]');
         const grid = popup.querySelector('[data-calendar-grid="true"]');
-        const prevButton = popup.querySelector('[data-calendar-nav="prev"]');
-        const nextButton = popup.querySelector('[data-calendar-nav="next"]');
         const todayButton = popup.querySelector('[data-calendar-action="today"]');
         const clearButton = popup.querySelector('[data-calendar-action="clear"]');
 
@@ -5879,10 +6019,11 @@ function initPeminjamanFormBehavior() {
             year: initialDate.getFullYear(),
             month: initialDate.getMonth(),
         };
+        const navigation = initCalendarNavigation({ popup, title, state, monthNames: monthNamesLongId, onChange: renderCalendar });
 
         function renderCalendar() {
             grid.innerHTML = '';
-            title.textContent = formatDateForCalendarLabel(state.year, state.month);
+            navigation.render();
 
             const firstDay = new Date(state.year, state.month, 1, 12, 0, 0, 0);
             const startOffset = firstDay.getDay();
@@ -5978,6 +6119,7 @@ function initPeminjamanFormBehavior() {
         }
 
         function closePopup() {
+            navigation.reset();
             popup.hidden = true;
             wrapper.classList.remove('is-open');
             popup.style.left = '';
@@ -5991,26 +6133,6 @@ function initPeminjamanFormBehavior() {
                 return;
             }
             closePopup();
-        });
-
-        prevButton.addEventListener('click', function () {
-            if (state.month === 0) {
-                state.month = 11;
-                state.year -= 1;
-            } else {
-                state.month -= 1;
-            }
-            renderCalendar();
-        });
-
-        nextButton.addEventListener('click', function () {
-            if (state.month === 11) {
-                state.month = 0;
-                state.year += 1;
-            } else {
-                state.month += 1;
-            }
-            renderCalendar();
         });
 
         todayButton.addEventListener('click', function () {
@@ -6815,21 +6937,6 @@ function initUnsavedFormGuard() {
         closeModal();
     });
 }
-
-function initConfirmSubmitForms() {
-    const forms = document.querySelectorAll('[data-confirm-submit]');
-
-    forms.forEach(function (form) {
-        form.addEventListener('submit', function (event) {
-            const message = form.getAttribute('data-confirm-submit') || 'Apakah Anda yakin ingin melanjutkan?';
-            if (!window.confirm(message)) {
-                event.preventDefault();
-            }
-        });
-    });
-}
-
-
 
 function initSortableListTables(root = document) {
     const selector = root.matches?.('.table-scroll--list') ? '.table-data' : '.table-scroll--list .table-data';
@@ -7668,10 +7775,6 @@ function initNotificationAnnouncementFormBehavior() {
         return `${hour}:${minute}`;
     }
 
-    function formatDateForCalendarLabel(year, monthIndex) {
-        return `${monthNamesLongId[monthIndex]} ${year}`;
-    }
-
     function dateOnlyKey(date) {
         return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
     }
@@ -7780,19 +7883,25 @@ function initNotificationAnnouncementFormBehavior() {
         const title = popup.querySelector('.date-picker-title');
         const weekdays = popup.querySelector('.date-picker-weekdays');
         const grid = popup.querySelector('.date-picker-grid');
-        const prevButton = popup.querySelector('[data-date-prev]');
-        const nextButton = popup.querySelector('[data-date-next]');
         const todayButton = popup.querySelector('[data-date-today]');
         const clearButton = popup.querySelector('[data-date-clear]');
         const timeInput = popup.querySelector('.date-picker-time-input');
         const state = { year: new Date().getFullYear(), month: new Date().getMonth() };
+        const navigation = initCalendarNavigation({
+            popup, title, state, monthNames: monthNamesLongId,
+            onChange() {
+                const time = timeInput.value;
+                renderCalendar();
+                timeInput.value = time;
+            },
+        });
 
         weekdays.innerHTML = dayNamesShortId.map(function (dayName) {
             return `<span class="date-picker-weekday">${dayName}</span>`;
         }).join('');
 
         function renderCalendar() {
-            title.textContent = formatDateForCalendarLabel(state.year, state.month);
+            navigation.render();
             grid.innerHTML = '';
             timeInput.value = getDefaultTimeForInput(input);
 
@@ -7888,6 +7997,7 @@ function initNotificationAnnouncementFormBehavior() {
         }
 
         function closePopup() {
+            navigation.reset();
             popup.hidden = true;
             wrapper.classList.remove('is-open');
             popup.style.left = '';
@@ -7901,26 +8011,6 @@ function initNotificationAnnouncementFormBehavior() {
                 return;
             }
             closePopup();
-        });
-
-        prevButton.addEventListener('click', function () {
-            if (state.month === 0) {
-                state.month = 11;
-                state.year -= 1;
-            } else {
-                state.month -= 1;
-            }
-            renderCalendar();
-        });
-
-        nextButton.addEventListener('click', function () {
-            if (state.month === 11) {
-                state.month = 0;
-                state.year += 1;
-            } else {
-                state.month += 1;
-            }
-            renderCalendar();
         });
 
         todayButton.addEventListener('click', function () {

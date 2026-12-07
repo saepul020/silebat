@@ -11,10 +11,6 @@
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
 
-.sertifikat-modal::backdrop {
-    background: rgba(0, 0, 0, 0.55);
-}
-
 .sertifikat-modal__header,
 .sertifikat-modal__footer {
     display: flex;

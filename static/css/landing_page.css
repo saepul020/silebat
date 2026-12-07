@@ -1436,8 +1436,6 @@ body.equipment-lightbox-open {
 .equipment-lightbox__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(4, 20, 38, .88);
-  backdrop-filter: blur(8px);
 }
 
 .equipment-lightbox__dialog {

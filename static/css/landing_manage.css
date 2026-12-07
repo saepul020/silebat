@@ -69,7 +69,7 @@
     overflow: hidden;
     margin-bottom: 8px;
     border-radius: 6px;
-    background: var(--color-soft-blue);
+    background: var(--surface-soft);
     color: var(--text-soft);
     font-size: 0.7rem;
     text-align: center;

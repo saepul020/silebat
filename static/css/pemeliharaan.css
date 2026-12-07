@@ -404,7 +404,6 @@
 .pemeliharaan-photo-modal__backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 42, 0.76);
 }
 
 .pemeliharaan-photo-modal__card {

@@ -40,7 +40,7 @@
                     <td class="user-table__media user-table__nowrap">{% if item.dokumen %}<a href="{% url 'pengguna:portofolio_dokumen' item.pk 'dokumen' %}" class="btn btn-secondary btn-sm" title="Download dokumen pendukung" aria-label="Download dokumen pendukung {{ item.nama }}"><i class="bi bi-download" aria-hidden="true"></i></a>{% else %}-{% endif %}</td>
                     <td class="cell-action user-table__nowrap"><div class="table-action-group">
                         <a href="{% url 'pengguna:portofolio_edit' item.pk %}" class="btn btn-warning btn-sm" title="Edit" aria-label="Edit portofolio {{ item.nama }}"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
-                        <a href="{% url 'pengguna:portofolio_hapus' item.pk %}" class="btn btn-danger btn-sm" title="Hapus" aria-label="Hapus portofolio {{ item.nama }}"><i class="bi bi-trash3-fill" aria-hidden="true"></i></a>
+                        <button type="button" class="btn btn-danger btn-sm js-delete-btn" data-delete-modal="operasional" data-delete-url="{% url 'pengguna:portofolio_hapus' item.pk %}" data-item-name="{{ item.nama }}" data-item-meta="{{ item.lokasi }} — {{ item.tahun }}" title="Hapus" aria-label="Hapus portofolio {{ item.nama }}" aria-haspopup="dialog" aria-controls="operasionalDeleteModal"><i class="bi bi-trash3-fill" aria-hidden="true"></i></button>
                     </div></td>
                 </tr>
                 {% empty %}
@@ -51,5 +51,6 @@
     </div>
     {% include 'components/pagination.html' %}
 </div>
+{% include 'pengguna/hapus_modal.html' with delete_label='portofolio' delete_warning='Portofolio beserta uraian tugas dan dokumen pendukungnya akan dihapus.' %}
 {% include 'pengguna/excel_modal.html' with kind='portofolio' title='Import Portofolio Proyek & Kegiatan' %}
 {% endblock %}

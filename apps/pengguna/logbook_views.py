@@ -76,9 +76,7 @@ def hapus(request, pk):
                 obj.delete()
         messages.success(request, 'Data logbook harian Anda berhasil dihapus.')
         return redirect('pengguna:logbook_daftar')
-    return render(request, 'pengguna/logbook_hapus.html', {
-        'obj': obj, 'can_view_all': is_super_admin(request.user),
-    })
+    return redirect('pengguna:logbook_daftar')
 
 
 @login_required

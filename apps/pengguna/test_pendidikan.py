@@ -303,7 +303,10 @@ class PendidikanTests(TestCase):
     def test_delete_requires_confirmation_and_cleans_files(self):
         obj = self.create()
         url = reverse('pengguna:pendidikan_hapus', args=[obj.pk])
-        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertRedirects(self.client.get(url), reverse('pengguna:pendidikan_daftar'))
+        listing = self.client.get(reverse('pengguna:pendidikan_daftar'))
+        self.assertContains(listing, 'data-delete-url="' + url + '"')
+        self.assertContains(listing, 'id="operasionalDeleteForm"')
         self.assertTrue(Pendidikan.objects.filter(pk=obj.pk).exists())
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(url)

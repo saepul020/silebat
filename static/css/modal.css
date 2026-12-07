@@ -1,0 +1,16 @@
+/* Shared backdrop for action dialogs and previews on internal/public pages. */
+:root {
+    --modal-backdrop: rgba(16, 62, 111, 0.58);
+    --modal-blur: 2px;
+}
+
+.delete-modal-backdrop,
+.inventory-photo__backdrop,
+.pemeliharaan-photo-modal__backdrop,
+.equipment-lightbox__backdrop,
+.drh-modal::backdrop,
+.sertifikat-modal::backdrop {
+    background: var(--modal-backdrop);
+    -webkit-backdrop-filter: blur(var(--modal-blur));
+    backdrop-filter: blur(var(--modal-blur));
+}

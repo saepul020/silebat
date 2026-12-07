@@ -25,11 +25,6 @@
     overflow-y: auto;
 }
 
-.drh-modal::backdrop {
-    background: rgba(16, 62, 111, 0.45);
-    backdrop-filter: blur(2px);
-}
-
 .drh-modal__options {
     margin-bottom: 0;
     padding: 14px;

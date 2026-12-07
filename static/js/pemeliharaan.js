@@ -112,8 +112,6 @@ function initPemeliharaanDatePickers(scope) {
         const title = popup.querySelector('[data-maint-date-title]');
         const weekdays = popup.querySelector('[data-maint-date-weekdays]');
         const grid = popup.querySelector('[data-maint-date-grid]');
-        const prevButton = popup.querySelector('[data-maint-date-prev]');
-        const nextButton = popup.querySelector('[data-maint-date-next]');
         const todayButton = popup.querySelector('[data-maint-date-today]');
         const clearButton = popup.querySelector('[data-maint-date-clear]');
         const minSource = input.dataset.maintMinSource
@@ -121,6 +119,7 @@ function initPemeliharaanDatePickers(scope) {
             : null;
         const baseDate = initialDate || new Date();
         const state = { year: baseDate.getFullYear(), month: baseDate.getMonth() };
+        const navigation = initCalendarNavigation({ popup, title, state, monthNames: MAINT_MONTH_LONG_ID, onChange: renderCalendar });
 
         function getMinimumDate() {
             return parseMaintDate(minSource ? minSource.value : input.dataset.maintMinDate);
@@ -138,7 +137,7 @@ function initPemeliharaanDatePickers(scope) {
 
         function renderCalendar() {
             grid.innerHTML = '';
-            title.textContent = `${MAINT_MONTH_LONG_ID[state.month]} ${state.year}`;
+            navigation.render();
 
             const selectedDate = parseMaintDate(input.value);
             const today = new Date();
@@ -240,6 +239,7 @@ function initPemeliharaanDatePickers(scope) {
         }
 
         function closePopup() {
+            navigation.reset();
             popup.hidden = true;
             wrapper.classList.remove('is-open');
             popup.style.left = '';
@@ -286,18 +286,6 @@ function initPemeliharaanDatePickers(scope) {
                 return;
             }
             closePopup();
-        });
-
-        prevButton.addEventListener('click', function () {
-            state.month = state.month === 0 ? 11 : state.month - 1;
-            state.year = state.month === 11 ? state.year - 1 : state.year;
-            renderCalendar();
-        });
-
-        nextButton.addEventListener('click', function () {
-            state.month = state.month === 11 ? 0 : state.month + 1;
-            state.year = state.month === 0 ? state.year + 1 : state.year;
-            renderCalendar();
         });
 
         todayButton.addEventListener('click', function () {

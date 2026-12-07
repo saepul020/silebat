@@ -809,8 +809,6 @@ textarea {
 .delete-modal-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(16, 62, 111, 0.45);
-    backdrop-filter: blur(2px);
 }
 
 .delete-modal-card {
@@ -4573,6 +4571,77 @@ table td,
     color: var(--color-primary-navy);
 }
 
+.date-picker-title--interactive {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    gap: 4px;
+}
+
+.date-picker-period,
+.date-picker-option {
+    min-width: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.date-picker-period {
+    padding: 6px 4px;
+    font-size: 0.82rem;
+}
+
+.date-picker-period:hover,
+.date-picker-option:hover,
+.date-picker-period[aria-expanded="true"],
+.date-picker-option[aria-pressed="true"] {
+    background: var(--surface-soft);
+    border-color: var(--border-strong);
+}
+
+.date-picker-period:focus-visible,
+.date-picker-option:focus-visible {
+    outline: 2px solid var(--color-aqua-teal);
+    outline-offset: 1px;
+}
+
+.date-picker-choices[hidden],
+.date-picker-choices [hidden],
+.date-picker-popup--choosing .date-picker-weekdays,
+.date-picker-popup--choosing .date-picker-grid {
+    display: none;
+}
+
+.date-picker-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.date-picker-option {
+    padding: 9px 2px;
+    font-size: 0.72rem;
+}
+
+.date-picker-range {
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.date-picker-title--interactive [hidden] {
+    display: none;
+}
+
+.date-picker-nav:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .date-picker-nav,
 .date-picker-footer-btn {
     border: 1px solid var(--border);
@@ -4602,10 +4671,10 @@ table td,
     font-weight: 600;
 }
 
-.date-picker-nav:hover,
-.date-picker-nav:focus,
-.date-picker-footer-btn:hover,
-.date-picker-footer-btn:focus {
+.date-picker-nav:not(:disabled):hover,
+.date-picker-nav:not(:disabled):focus,
+.date-picker-footer-btn:not(:disabled):hover,
+.date-picker-footer-btn:not(:disabled):focus {
     border-color: var(--color-soft-blue);
     background: var(--color-soft-gray);
     color: var(--color-primary-navy);
@@ -8038,7 +8107,6 @@ select.return-status-select option:disabled {
 .inventory-photo__backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 42, 0.76);
 }
 
 .inventory-photo__card {
@@ -8109,6 +8177,45 @@ select.return-status-select option:disabled {
     height: 100%;
     object-fit: contain;
     object-position: center;
+}
+
+.inventory-photo__counter {
+    color: var(--text-soft);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.inventory-photo__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    transform: translateY(-50%);
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: #0f172a;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+
+.inventory-photo__nav[hidden] {
+    display: none;
+}
+
+.inventory-photo__nav[data-inventory-photo-prev] {
+    left: 16px;
+}
+
+.inventory-photo__nav[data-inventory-photo-next] {
+    right: 16px;
+}
+
+.inventory-photo__nav:not(:disabled):hover,
+.inventory-photo__nav:focus-visible {
+    background: var(--surface-soft);
+    outline: 2px solid var(--color-aqua-teal);
 }
 
 .inventory-photo__caption {

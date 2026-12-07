@@ -5,7 +5,7 @@
 {% block title %}Detail Verifikasi - SILEBAT{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/pemeliharaan.css' %}?v=20260713-maintenance-vendor-v7">
+<link rel="stylesheet" href="{% static 'css/pemeliharaan.css' %}?v=20261207-modal-v1">
 {% endblock %}
 
 {% block content %}
@@ -158,10 +158,10 @@
                 {% endif %}
 
                 {% if can_delete_pengajuan %}
-                <form method="post" action="{% url 'peminjaman:hapus' obj.pk %}" data-confirm-submit="Yakin ingin menghapus pengajuan ini? Jika aset sudah dialokasikan, stok akan dikembalikan otomatis.">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger detail-action-btn">Hapus Peminjaman</button>
-                </form>
+                <button type="button" class="btn btn-danger detail-action-btn js-delete-btn" data-delete-modal="peminjaman"
+                    data-delete-url="{% url 'peminjaman:hapus' obj.pk %}"
+                    data-item-name="{{ obj.nomor_pengajuan }}" data-item-meta="{{ obj.nama_peminjam }} | {{ obj.proses_peminjaman_label }}"
+                    aria-haspopup="dialog" aria-controls="peminjamanDeleteModal">Hapus Peminjaman</button>
                 {% endif %}
 
                 <a href="{% url 'verifikasi:index' %}" class="btn btn-secondary detail-action-btn">Kembali</a>
@@ -657,10 +657,13 @@
     </div>
 </div>
 {% endif %}
+{% if can_delete_pengajuan and verification_mode == 'pengembalian' %}
+{% include 'peminjaman/hapus_modal.html' %}
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
 {% if verification_mode == 'pemeliharaan' %}
-<script src="{% static 'js/pemeliharaan.js' %}?v=20261124-repair-flow-v1" defer></script>
+<script src="{% static 'js/pemeliharaan.js' %}?v=20261207-calendar-v2" defer></script>
 {% endif %}
 {% endblock %}

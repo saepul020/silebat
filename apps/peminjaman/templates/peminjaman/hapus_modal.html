@@ -1,0 +1,32 @@
+<div class="delete-modal" id="peminjamanDeleteModal">
+    <div class="delete-modal-backdrop" id="peminjamanDeleteModalBackdrop"></div>
+
+    <div class="delete-modal-card" role="dialog" aria-modal="true" aria-labelledby="peminjamanDeleteModalTitle">
+        <div class="delete-modal-header">
+            <h3 id="peminjamanDeleteModalTitle">Konfirmasi Hapus Pengajuan</h3>
+            <button type="button" class="delete-modal-close" id="peminjamanDeleteModalClose" aria-label="Tutup">
+                &times;
+            </button>
+        </div>
+
+        <div class="delete-modal-body">
+            <p>Apakah Anda yakin ingin menghapus data peminjaman berikut?</p>
+
+            <div class="delete-user-info">
+                <p><strong>Nomor Pengajuan:</strong> <span id="peminjamanDeleteItemName">-</span></p>
+                <p><strong>Informasi:</strong> <span id="peminjamanDeleteItemMeta">-</span></p>
+            </div>
+
+            <p class="delete-warning-text">Jika pengajuan sudah mengalokasikan aset, stok akan dikembalikan secara otomatis.</p>
+        </div>
+
+        <div class="delete-modal-actions">
+            <button type="button" class="btn btn-secondary" id="peminjamanDeleteModalCancel">Batal</button>
+
+            <form method="post" id="peminjamanDeleteForm" data-unsaved-ignore>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+            </form>
+        </div>
+    </div>
+</div>

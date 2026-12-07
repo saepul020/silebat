@@ -61,7 +61,7 @@ def hapus(request, pk):
         obj.delete()
         messages.success(request, 'Riwayat karir berhasil dihapus.')
         return redirect('pengguna:karir_daftar')
-    return render(request, 'pengguna/karir_hapus.html', {'obj': obj})
+    return redirect('pengguna:karir_daftar')
 
 
 @login_required

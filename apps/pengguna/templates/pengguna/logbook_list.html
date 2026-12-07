@@ -32,19 +32,21 @@
                     {% if can_view_all %}<td class="cell-wrap" data-sort-value="{{ item.user.get_full_name|default:item.user.username }}"><div class="user-table__owner">{{ item.user.get_full_name|default:item.user.username }}</div></td>{% endif %}
                     <td class="user-table__compact user-table__nowrap">{{ item.tanggal|date:'d M Y' }}</td><td class="cell-wrap" data-sort-value="{{ item.uraian }}"><div class="user-table__description">{{ item.uraian }}</div></td>
                     <td class="user-table__compact user-table__media user-table__nowrap">
-                        {% for photo in item.photo_list %}
+                        {% with photo=item.photo_list.0 photo_key=item.pk|stringformat:"s" %}
+                        {% with gallery_id="logbook-photos-"|add:photo_key %}
                         {% if photo.preview %}
-                        <button type="button" class="inventory-photo__trigger" data-inventory-photo-open data-photo-src="{{ photo.preview }}" data-photo-alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" data-photo-caption="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-label="Preview dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-haspopup="dialog" aria-controls="logbook-photo-modal" title="Preview dokumentasi">
+                        <button type="button" class="inventory-photo__trigger" data-inventory-photo-open data-photo-gallery="{{ gallery_id }}" data-photo-src="{{ photo.preview }}" data-photo-alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" data-photo-caption="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-label="Preview dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" aria-haspopup="dialog" aria-controls="logbook-photo-modal" title="Preview dokumentasi">
                             <img class="inventory-photo__thumb" src="{{ photo.preview }}" alt="Dokumentasi kegiatan {{ item.tanggal|date:'d M Y' }}" loading="lazy">
                         </button>
-                        {% else %}<a href="{{ photo.download }}" class="btn btn-secondary btn-sm" title="Download dokumentasi" aria-label="Download dokumentasi"><i class="bi bi-download" aria-hidden="true"></i></a>{% endif %}
-                        {% empty %}-{% endfor %}
+                        {{ item.photo_list|json_script:gallery_id }}
+                        {% elif photo.download %}<a href="{{ photo.download }}" class="btn btn-secondary btn-sm" title="Download dokumentasi" aria-label="Download dokumentasi"><i class="bi bi-download" aria-hidden="true"></i></a>{% else %}-{% endif %}
+                        {% endwith %}{% endwith %}
                     </td>
                     <td class="user-table__nowrap" data-sort-value="{% for row in item.peserta.all %}{{ row.user.get_full_name|default:row.user.username }}{% if not forloop.last %}; {% endif %}{% endfor %}"><ul>{% for row in item.peserta.all %}<li>{{ row.user.get_full_name|default:row.user.username }}</li>{% endfor %}</ul></td>
                     <td class="cell-wrap">{{ item.lingkup|default:'-' }}</td>
                     <td class="cell-action user-table__nowrap"><div class="table-action-group">
                         <a href="{% url 'pengguna:logbook_edit' item.pk %}" class="btn btn-warning btn-sm" title="Edit" aria-label="Edit logbook"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>
-                        <a href="{% url 'pengguna:logbook_hapus' item.pk %}" class="btn btn-danger btn-sm" title="Hapus" aria-label="Hapus logbook"><i class="bi bi-trash3-fill" aria-hidden="true"></i></a>
+                        <button type="button" class="btn btn-danger btn-sm js-delete-btn" data-delete-modal="operasional" data-delete-url="{% url 'pengguna:logbook_hapus' item.pk %}" data-item-name="{{ item.uraian }}" data-item-meta="{{ item.tanggal|date:'d M Y' }}" title="Hapus" aria-label="Hapus logbook" aria-haspopup="dialog" aria-controls="operasionalDeleteModal"><i class="bi bi-trash3-fill" aria-hidden="true"></i></button>
                     </div></td>
                 </tr>
                 {% empty %}<tr><td colspan="{% if can_view_all %}7{% else %}6{% endif %}"><div class="empty-state">Belum ada logbook harian.</div></td></tr>{% endfor %}
@@ -57,12 +59,17 @@
     <div class="inventory-photo__backdrop" data-inventory-photo-close></div>
     <div class="inventory-photo__card" role="dialog" aria-modal="true" aria-labelledby="logbook-photo-title" tabindex="-1">
         <div class="inventory-photo__head">
-            <h3 id="logbook-photo-title">Preview Dokumentasi Kegiatan</h3>
+            <div><h3 id="logbook-photo-title">Preview Dokumentasi Kegiatan</h3><span class="inventory-photo__counter" data-inventory-photo-counter aria-live="polite"></span></div>
             <button type="button" class="inventory-photo__close" data-inventory-photo-close aria-label="Tutup preview dokumentasi" title="Tutup"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
-        <div class="inventory-photo__stage"><img alt="" data-inventory-photo-image></div>
+        <div class="inventory-photo__stage">
+            <button type="button" class="inventory-photo__nav" data-inventory-photo-prev aria-label="Foto sebelumnya" hidden disabled><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <img alt="" data-inventory-photo-image>
+            <button type="button" class="inventory-photo__nav" data-inventory-photo-next aria-label="Foto berikutnya" hidden disabled><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
         <p class="inventory-photo__caption" data-inventory-photo-caption></p>
     </div>
 </div>
+{% include 'pengguna/hapus_modal.html' with delete_label='logbook harian' delete_shared=True %}
 {% include 'pengguna/excel_modal.html' with kind='logbook' title='Import Logbook Harian' %}
 {% endblock %}
