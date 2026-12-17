@@ -18,9 +18,9 @@ document.addEventListener('DOMContentLoaded', function () {
     window.visualViewport?.addEventListener('resize', reposition);
     window.visualViewport?.addEventListener('scroll', reposition);
 
-    function floatPanel(panel) {
-        // The top layer escapes clipping and stacking contexts without moving form controls.
-        if (adaptive && typeof panel.showPopover === 'function') {
+    function floatPanel(wrapper, panel) {
+        // Use the top layer only when a scrollable table could clip the menu.
+        if (adaptive && wrapper.closest('.table-scroll') && typeof panel.showPopover === 'function') {
             panel.popover = 'manual';
             panel.classList.add('user-select__panel--floating');
         }
@@ -36,14 +36,13 @@ document.addEventListener('DOMContentLoaded', function () {
         panel.hidden = true;
     }
 
-    function place(wrapper, toggle, panel, options, close) {
+    function place(wrapper, toggle, panel, options) {
         const viewport = window.visualViewport;
         const top = (viewport?.offsetTop || 0) + 12;
         const bottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight) - 12;
         const left = (viewport?.offsetLeft || 0) + 12;
         const right = (viewport?.offsetLeft || 0) + (viewport?.width || window.innerWidth) - 12;
         const rect = toggle.getBoundingClientRect();
-        if (rect.bottom < top || rect.top > bottom) { close(); return; }
         panel.style.maxWidth = Math.max(0, right - left) + 'px';
         if (panel.popover) panel.style.width = rect.width + 'px';
         const desired = Math.min(420, panel.getBoundingClientRect().height - options.clientHeight + options.scrollHeight);
@@ -68,7 +67,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const options = wrapper.querySelector('[data-select-options]');
         if (!toggle || !panel || !options) return;
         wrapper.dataset.selectReady = 'true';
-        floatPanel(panel);
+        floatPanel(wrapper, panel);
         if (!panel.id) panel.id = 'user-select-' + (++nextId);
         toggle.setAttribute('aria-controls', panel.id);
         function close(focus = false) {
@@ -80,7 +79,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (focus) toggle.focus();
         }
         function position() {
-            if (wrapper.open) place(wrapper, toggle, panel, options, close);
+            if (wrapper.open) place(wrapper, toggle, panel, options);
         }
         function sync() {
             if (!wrapper.open) { close(); return; }
@@ -99,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
         wrapper.addEventListener('focusout', function (event) {
-            if (!wrapper.contains(event.relatedTarget)) close();
+            if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) close();
         });
         sync();
     }
@@ -171,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
         toggle.setAttribute('aria-controls', options.id);
         select.before(wrapper);
         wrapper.append(select, toggle, panel);
-        floatPanel(panel);
+        floatPanel(wrapper, panel);
         select.classList.add('user-select__native');
         select.setAttribute('aria-hidden', 'true');
         select.tabIndex = -1;
@@ -190,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function position() {
             if (!adaptive || panel.hidden) return;
-            place(wrapper, toggle, panel, options, close);
+            place(wrapper, toggle, panel, options);
         }
 
         function filter() {
@@ -305,7 +304,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
         wrapper.addEventListener('focusout', function (event) {
-            if (!wrapper.contains(event.relatedTarget)) close();
+            if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) close();
         });
         select.addEventListener('change', sync);
         select.addEventListener('focus', function () { toggle.focus(); });

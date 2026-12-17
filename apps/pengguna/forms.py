@@ -1338,6 +1338,11 @@ class PesertaNamaForm(forms.Form):
     def __init__(self, *args, users, can_remove=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["user"].queryset = users
+        self.fields["user"].widget.attrs.update({
+            "required": True,
+            "data-required-message": "Nama peserta wajib dipilih.",
+            "data-validate-submit-only": "true",
+        })
         self.locked = bool(self.initial.get("user"))
         self.removable = not self.initial.get("primary") and (not self.locked or can_remove)
         self.fields["user"].disabled = self.locked
@@ -1529,11 +1534,7 @@ class LogbookForm(forms.ModelForm):
 
 
 class LogbookNamaForm(PesertaNamaForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['user'].widget.attrs.update({
-            'required': True, 'data-required-message': 'Nama peserta wajib dipilih.',
-        })
+    pass
 
 
 class BaseLogbookSet(BaseKegiatanSet):

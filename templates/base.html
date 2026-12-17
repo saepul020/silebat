@@ -80,12 +80,12 @@
 
     {% include 'partials/loading.html' %}
     <script src="{% static 'js/loading.js' %}?v=20260612-global-loading-v1" defer></script>
-    <script src="{% static 'js/apps.js' %}?v=20261207-logbook-gallery-v1" defer></script>
+    <script src="{% static 'js/apps.js' %}?v=20261216-peserta-validation-v1" defer></script>
     <script src="{% static 'js/sidebar.js' %}?v=20261125-user-menu-v1" defer></script>
     <script src="{% static 'js/navbar.js' %}?v=20260429-notifikasi-v7" defer></script>
     {% block extra_js %}{% endblock %}
     {% if request.resolver_match.app_name == 'pengguna' or request.resolver_match.app_name == 'verifikasi' or request.resolver_match.app_name == 'pemeliharaan' or request.resolver_match.app_name == 'peminjaman' or request.resolver_match.app_name == 'master_data' or request.resolver_match.app_name == 'operasional' or request.resolver_match.app_name == 'landing' or request.resolver_match.app_name == 'notifikasi' or request.resolver_match.view_name == 'dashboard:index' %}
-    <script src="{% static 'js/user_select.js' %}?v=20261126-global-v4" defer></script>
+    <script src="{% static 'js/user_select.js' %}?v=20261216-mobile-peserta-v1" defer></script>
     {% endif %}
 </body>
 </html>

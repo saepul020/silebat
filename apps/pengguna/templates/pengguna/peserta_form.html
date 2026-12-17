@@ -3,7 +3,7 @@
     <div class="form-group {% if row.user.errors %}has-error{% endif %}">
         <label for="{{ row.user.id_for_label }}">{{ row.user.label }}</label>
         {{ row.user }}
-        {% for error in row.user.errors %}<p class="input-error-text">*{{ error }}</p>{% endfor %}
+        {% for error in row.user.errors %}<p class="input-error-text">* {{ error }}</p>{% endfor %}
     </div>
     <div class="form-group {% if row.file_sertifikat.errors %}has-error{% endif %}">
         <label for="{{ row.file_sertifikat.id_for_label }}">{{ row.file_sertifikat.label }}</label>
@@ -27,7 +27,7 @@
         </div>
         <p class="input-help-text">JPG, PNG, atau PDF. Maksimal 7 MB.</p>
         <p class="input-error-text" data-inline-file-error-node hidden></p>
-        {% for error in row.file_sertifikat.errors %}<p class="input-error-text">*{{ error }}</p>{% endfor %}
+        {% for error in row.file_sertifikat.errors %}<p class="input-error-text">* {{ error }}</p>{% endfor %}
     </div>
-    {% for error in row.non_field_errors %}<p class="input-error-text">*{{ error }}</p>{% endfor %}
+    {% for error in row.non_field_errors %}<p class="input-error-text">* {{ error }}</p>{% endfor %}
 </div>

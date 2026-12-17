@@ -2327,6 +2327,10 @@ function initUserValidation(form, options = {}) {
         form.addEventListener(event, function (e) {
             const field = e.target;
             if (!field.matches('[data-required-message]')) return;
+            if (field.hasAttribute('data-validate-submit-only')) {
+                if (String(field.value || '').trim()) showError(field, '');
+                return;
+            }
             options.input?.(field, event);
             validate(field);
         });
@@ -2827,6 +2831,14 @@ function initPelatihanFormBehavior() {
             [form.querySelector('#id_uraian_pelatihan'), 'Uraian kegiatan wajib diisi.'],
         ].forEach(function (item) {
             if (!validateRequiredField(item[0], item[1])) {
+                isValid = false;
+            }
+        });
+
+        form.querySelectorAll('[data-required-message][data-validate-submit-only]').forEach(function (field) {
+            const message = field.dataset.requiredMessage === 'Nama peserta wajib dipilih.'
+                ? '* Nama peserta wajib dipilih.' : field.dataset.requiredMessage;
+            if (!validateRequiredField(field, message)) {
                 isValid = false;
             }
         });
